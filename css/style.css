@@ -526,3 +526,9 @@ body {
     padding: 12px 14px;
   }
 }
+
+/* Strike-through for superseded Live Transcript words */
+.struck {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
