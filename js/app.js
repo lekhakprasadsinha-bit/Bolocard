@@ -9,6 +9,7 @@
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var activeCardId = null;
+  var activeSlipCardId = null;
   var originalSpeakBtnText = '';
 
   window.BoloCard = window.BoloCard || {};
@@ -318,6 +319,9 @@
     slipBtn.className = 'btn btn-slip';
     slipBtn.type = 'button';
     slipBtn.textContent = 'पर्ची भेजें';
+    slipBtn.addEventListener('click', function () {
+      openSlipPanel(card.id);
+    });
     cardEl.appendChild(slipBtn);
 
     return cardEl;
@@ -383,6 +387,133 @@
     box.hidden = false;
   }
 
+  function closeSlipPanel() {
+    var panel = document.getElementById('slip-panel');
+    activeSlipCardId = null;
+    if (panel) {
+      panel.replaceChildren();
+      panel.hidden = true;
+    }
+  }
+
+  function openSlipPanel(cardId) {
+    var panel = document.getElementById('slip-panel');
+    if (!panel || !BoloCard.store || !BoloCard.slip) {
+      return;
+    }
+    var card = BoloCard.store.getCardById(cardId);
+    if (!card) {
+      closeSlipPanel();
+      return;
+    }
+
+    activeSlipCardId = card.id;
+    var model = BoloCard.slip.buildSlip(card);
+
+    var bodyEl = document.createElement('div');
+    bodyEl.className = 'slip-body';
+    BoloCard.slip.renderSlip(bodyEl, model, document);
+
+    var actionsEl = document.createElement('div');
+    actionsEl.className = 'slip-actions';
+
+    if (model.ok && model.approvedTotal > 0) {
+      var payToggleBtn = document.createElement('button');
+      payToggleBtn.type = 'button';
+      payToggleBtn.className = 'btn-slip-action btn-pay-toggle';
+      if (model.due > 0) {
+        payToggleBtn.textContent = 'पूरा पैसा मिला';
+        payToggleBtn.addEventListener('click', function () {
+          BoloCard.store.setPayment(model.cardId, { status: 'paid', paidAmount: model.approvedTotal });
+          app.renderAll();
+        });
+      } else {
+        payToggleBtn.textContent = 'फिर से बाकी करें';
+        payToggleBtn.addEventListener('click', function () {
+          BoloCard.store.setPayment(model.cardId, { status: 'due', paidAmount: 0 });
+          app.renderAll();
+        });
+      }
+      actionsEl.appendChild(payToggleBtn);
+    }
+
+    if (model.ok) {
+      var waLink = document.createElement('a');
+      waLink.className = 'btn-slip-action btn-wa-slip';
+      waLink.href = BoloCard.slip.buildWhatsAppUrl(model);
+      waLink.target = '_blank';
+      waLink.rel = 'noopener noreferrer';
+      waLink.textContent = 'WhatsApp पर भेजें';
+      actionsEl.appendChild(waLink);
+
+      var pngBtn = document.createElement('button');
+      pngBtn.type = 'button';
+      pngBtn.className = 'btn-slip-action btn-png-slip';
+      pngBtn.textContent = 'PNG डाउनलोड';
+      pngBtn.addEventListener('click', function () {
+        var canvas = BoloCard.slip.drawPng(model, document);
+        if (!canvas || typeof canvas.toBlob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+          renderFeedback('इस ब्राउज़र में पर्ची की फोटो (PNG) नहीं बन सकती।', true);
+          return;
+        }
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            renderFeedback('इस ब्राउज़र में पर्ची की फोटो (PNG) नहीं बन सकती।', true);
+            return;
+          }
+          var objUrl = URL.createObjectURL(blob);
+          var dlLink = document.createElement('a');
+          dlLink.href = objUrl;
+          dlLink.download = BoloCard.slip.downloadFileName(model);
+          document.body.appendChild(dlLink);
+          dlLink.click();
+          document.body.removeChild(dlLink);
+          setTimeout(function () {
+            if (typeof URL.revokeObjectURL === 'function') {
+              URL.revokeObjectURL(objUrl);
+            }
+          }, 1000);
+          renderFeedback('पर्ची की फोटो डाउनलोड हो गई।', false);
+        }, 'image/png');
+      });
+      actionsEl.appendChild(pngBtn);
+
+      var listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.className = 'btn-slip-action btn-listen-slip';
+      listenBtn.textContent = 'एस्टीमेट सुनें 🔊';
+      listenBtn.addEventListener('click', function () {
+        if (!BoloCard.speech || typeof BoloCard.speech.speak !== 'function') {
+          var micEl = document.getElementById('mic-status');
+          if (micEl) {
+            micEl.textContent = 'इस डिवाइस में हिंदी आवाज़ नहीं है। जवाब स्क्रीन पर पढ़ें।';
+          }
+          return;
+        }
+        var ttsRes = BoloCard.speech.speak(BoloCard.slip.buildSpokenText(model));
+        if (ttsRes && !ttsRes.ok && ttsRes.message) {
+          var micStatusEl = document.getElementById('mic-status');
+          if (micStatusEl) {
+            micStatusEl.textContent = ttsRes.message;
+          }
+        }
+      });
+      actionsEl.appendChild(listenBtn);
+    }
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-slip-action btn-close-slip';
+    closeBtn.textContent = 'बंद करें';
+    closeBtn.addEventListener('click', function () {
+      closeSlipPanel();
+    });
+    actionsEl.appendChild(closeBtn);
+
+    panel.replaceChildren(bodyEl, actionsEl);
+    panel.hidden = false;
+  }
+
   var app = {
     renderAll: function () {
       var listContainer = document.getElementById('card-list');
@@ -398,6 +529,13 @@
       }
 
       listContainer.replaceChildren(fragment);
+
+      if (activeSlipCardId) {
+        var slipPanel = document.getElementById('slip-panel');
+        if (slipPanel && !slipPanel.hidden) {
+          openSlipPanel(activeSlipCardId);
+        }
+      }
     },
 
     handleTranscript: function (text, context) {
