@@ -1,0 +1,528 @@
+/* BoloCard - Garage Job-Sheet Stylesheet */
+/* Strict Rules: High contrast, paper receipt aesthetics, pure solid colors, no decorative shading */
+
+:root {
+  /* Paper & Ink Palette */
+  --bg-page: #f6f4ee;
+  --bg-card: #ffffff;
+  --text-main: #111111;
+  --text-muted: #4a4a4a;
+  --text-placeholder: #767676;
+  --border-ink: #1a1a1a;
+  --border-light: #cccccc;
+  --divider-dots: #666666;
+
+  /* Single Accent Color: Safety Workshop Orange */
+  --accent-color: #d9531e;
+  --accent-text: #ffffff;
+
+  /* Status Colors */
+  --status-working: #d9531e;
+  --status-ready: #1b7340;
+  --status-delivered: #555555;
+  --pay-paid: #1b7340;
+  --pay-due: #b71c1c;
+
+  /* Health Badge Colors */
+  --badge-off-bg: #eceae4;
+  --badge-off-text: #555555;
+  --badge-off-border: #bbbbbb;
+  --badge-on-bg: #1a1a1a;
+  --badge-on-text: #ffffff;
+  --badge-on-border: #1a1a1a;
+
+  /* Utility Backgrounds */
+  --bg-low-conf: #fff9c4;
+  --bg-offline: #e8f5e9;
+
+  /* Layout and Sizing */
+  --max-content-width: 720px;
+  --speak-btn-height: 76px;
+  --tap-target-min: 56px;
+
+  /* Typography */
+  --font-stack: "Noto Sans Devanagari", "Mukta", "Nirmala UI", system-ui, -apple-system, sans-serif;
+}
+
+/* Base Resets */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-stack);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  line-height: 1.4;
+  padding: 8px;
+  padding-bottom: calc(var(--speak-btn-height) + 24px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+}
+
+/* Center Layout Column on Larger Displays */
+.app-container {
+  width: 100%;
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+}
+
+/* 1. HEADER SECTION */
+.site-header {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-ink);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.header-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-light);
+}
+
+.shop-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.badge-offline {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--status-ready);
+  background-color: var(--bg-offline);
+  border: 1.5px solid var(--status-ready);
+  border-radius: 3px;
+  padding: 2px 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.header-brand {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title {
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.brand-tagline {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  margin-top: 1px;
+}
+
+/* 2. DEMO BUTTON SECTION */
+.demo-section {
+  margin-bottom: 10px;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 0;
+  border: 2px solid var(--border-ink);
+}
+
+.btn-demo {
+  width: 100%;
+  min-height: var(--tap-target-min);
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  padding: 10px 8px;
+  box-shadow: 2px 2px 0 var(--border-ink);
+  transition: transform 0.05s ease;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.btn-demo:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+/* 3. LIVE TRANSCRIPT BOX */
+.transcript-section {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-ink);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.transcript-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5px;
+}
+
+.transcript-box {
+  min-height: 68px;
+  padding: 8px 10px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-light);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.transcript-placeholder {
+  color: var(--text-placeholder);
+  font-style: normal;
+}
+
+/* 4. JOB-CARD LIST & CARDS */
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-ink);
+  box-shadow: 3px 3px 0 var(--border-ink);
+  padding: 12px;
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border-ink);
+  margin-bottom: 10px;
+  gap: 6px;
+}
+
+.card-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-id {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-customer {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 1px;
+}
+
+.card-status {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 3px 6px;
+  border: 1.5px solid var(--border-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.status-working {
+  background-color: #ffe0b2;
+  color: var(--status-working);
+  border-color: var(--status-working);
+}
+
+.status-ready {
+  background-color: #c8e6c9;
+  color: var(--status-ready);
+  border-color: var(--status-ready);
+}
+
+.status-delivered {
+  background-color: #e0e0e0;
+  color: var(--status-delivered);
+  border-color: var(--status-delivered);
+}
+
+/* Vehicle and Notice Info */
+.card-vehicle-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.vehicle-desc {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.vehicle-plate {
+  font-family: monospace, var(--font-stack);
+  font-weight: 700;
+  background-color: #f0f0f0;
+  padding: 2px 5px;
+  border: 1px solid var(--border-ink);
+  letter-spacing: 0.04em;
+  font-size: 0.85rem;
+}
+
+.card-note-row {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+  padding: 3px 6px;
+  background-color: var(--bg-page);
+  border-left: 3px solid var(--border-ink);
+}
+
+/* 5. FIVE HEALTH BADGES */
+.health-badges-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.health-badges {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 1px;
+  text-align: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  border: 1.5px solid var(--badge-off-border);
+  background-color: var(--badge-off-bg);
+  color: var(--badge-off-text);
+  line-height: 1.1;
+  min-height: 48px;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.badge svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+}
+
+.badge span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge.is-on {
+  background-color: var(--badge-on-bg);
+  color: var(--badge-on-text);
+  border-color: var(--badge-on-border);
+}
+
+/* 6. LINE ITEMS WITH DOTTED LEADERS */
+.items-table {
+  border-top: 1px dashed var(--border-ink);
+  border-bottom: 2px solid var(--border-ink);
+  padding: 8px 0;
+  margin-bottom: 10px;
+}
+
+.line-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-size: 0.9rem;
+}
+
+.line-item.low-confidence {
+  background-color: var(--bg-low-conf);
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.item-name {
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.item-dots {
+  flex-grow: 1;
+  border-bottom: 2px dotted var(--divider-dots);
+  margin: 0 6px;
+  transform: translateY(-3px);
+  min-width: 12px;
+}
+
+.item-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+/* Card Total and Payment Row */
+.card-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-top: 2px;
+}
+
+.card-total {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.card-total .amount {
+  font-size: 1.25rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+
+.pay-status {
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 3px 6px;
+  border: 1.5px solid;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-paid {
+  color: var(--pay-paid);
+  border-color: var(--pay-paid);
+  background-color: #e8f5e9;
+}
+
+.pay-due {
+  color: var(--pay-due);
+  border-color: var(--pay-due);
+  background-color: #ffebee;
+}
+
+/* Card Action: Send Slip Button */
+.btn-slip {
+  width: 100%;
+  min-height: 48px;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-size: 0.95rem;
+  border: 2px solid var(--border-ink);
+  transition: transform 0.05s ease;
+}
+
+.btn-slip:active {
+  background-color: #e5e3dc;
+}
+
+/* 7. BOTTOM FIXED SPEAK BUTTON */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background-color: var(--bg-page);
+  border-top: 3px solid var(--border-ink);
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-speak {
+  width: 100%;
+  max-width: var(--max-content-width);
+  height: var(--speak-btn-height);
+  min-height: var(--speak-btn-height);
+  background-color: var(--accent-color);
+  color: var(--accent-text);
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  border: 3px solid var(--border-ink);
+  box-shadow: 0 4px 0 var(--border-ink);
+  transition: transform 0.05s ease;
+}
+
+.btn-speak:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--border-ink);
+}
+
+/* Medium & Desktop Screens */
+@media (min-width: 480px) {
+  body {
+    padding: 14px;
+    padding-bottom: calc(var(--speak-btn-height) + 28px + env(safe-area-inset-bottom));
+  }
+  .card {
+    padding: 16px;
+  }
+  .health-badges {
+    gap: 6px;
+  }
+  .badge {
+    font-size: 0.72rem;
+    padding: 6px 2px;
+    min-height: 52px;
+  }
+  .badge svg {
+    width: 18px;
+    height: 18px;
+  }
+  .btn-demo {
+    font-size: 1rem;
+    padding: 12px 14px;
+  }
+}

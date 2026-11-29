@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BoloCard - बोलो, जॉब-कार्ड तैयार</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 1. HEADER -->
+    <header class="site-header">
+      <div class="header-meta">
+        <span class="shop-name">विश्वकर्मा ऑटो वर्क्स, रायपुर</span>
+        <span class="badge-offline">Offline Ready</span>
+      </div>
+      <div class="header-brand">
+        <h1 class="brand-title">BoloCard</h1>
+        <p class="brand-tagline">बोलो, जॉब-कार्ड तैयार</p>
+      </div>
+    </header>
+
+    <!-- 2. DEMO BUTTON -->
+    <section class="demo-section">
+      <button id="demo-btn" class="btn btn-demo" type="button">▶ Try Live Demo (No Mic Needed)</button>
+    </section>
+
+    <!-- 3. LIVE TRANSCRIPT BOX -->
+    <section class="transcript-section">
+      <label for="transcript-box" class="transcript-label">आपने बोला</label>
+      <div id="transcript-box" class="transcript-box" role="region" aria-live="polite">
+        <span class="transcript-placeholder">यहाँ आपकी बोली हुई बात दिखेगी...</span>
+      </div>
+    </section>
+
+    <!-- 4. JOB-CARD LIST -->
+    <main id="card-list" class="card-list">
+      <!-- CARD 1 -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-id">JC-001</span>
+            <span class="card-customer">राहुल वर्मा</span>
+          </div>
+          <span class="card-status status-delivered">Delivered</span>
+        </div>
+
+        <div class="card-vehicle-row">
+          <span class="vehicle-desc">Activa 6G</span>
+          <span class="vehicle-plate">CG 04 MX 4521</span>
+        </div>
+
+        <div class="card-note-row">पिछली विज़िट: 45 दिन पहले</div>
+
+        <div class="health-badges-label">व्हीकल हेल्थ सिस्टम</div>
+        <div class="health-badges">
+          <div class="badge is-on" data-badge="engine">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4V2H17V4H20V8H22V15H20V19H17V21H15V19H9V21H7V19H4V15H2V8H4V4H7M6 6V17H18V6H6Z"/></svg>
+            <span>Engine &amp; Oil</span>
+          </div>
+          <div class="badge" data-badge="brakes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 5V3M12 21V19M5 12H3M21 12H19" stroke="currentColor" stroke-width="2"/></svg>
+            <span>Brakes</span>
+          </div>
+          <div class="badge" data-badge="clutch">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22M4.9 4.9L7.8 7.8M16.2 16.2L19.1 19.1M4.9 19.1L7.8 16.2M16.2 7.8L19.1 4.9" stroke="currentColor" stroke-width="2"/></svg>
+            <span>Clutch &amp; Chain</span>
+          </div>
+          <div class="badge" data-badge="filters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V7L14 14V20L10 18V14L3 7V4Z"/></svg>
+            <span>Filters</span>
+          </div>
+          <div class="badge" data-badge="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.7 19.3L16.4 13C17.4 11.4 17.2 9.2 15.8 7.8C14.3 6.3 12.1 6.1 10.5 7.1L13.3 9.9L11.9 11.3L9.1 8.5C8.1 10.1 8.3 12.3 9.8 13.8C11.2 15.2 13.4 15.4 15 14.4L21.3 20.7C21.7 21.1 22.3 21.1 22.7 20.7C23.1 20.3 23.1 19.7 22.7 19.3Z"/></svg>
+            <span>General Service</span>
+          </div>
+        </div>
+
+        <div class="items-table">
+          <div class="line-item">
+            <span class="item-name">इंजन ऑयल Castrol</span>
+            <span class="item-dots"></span>
+            <span class="item-price">₹420</span>
+          </div>
+        </div>
+
+        <div class="card-summary-row">
+          <div class="card-total">कुल बिल <span class="amount">₹420</span></div>
+          <span class="pay-status pay-paid">Paid</span>
+        </div>
+
+        <button class="btn btn-slip" type="button">पर्ची भेजें</button>
+      </article>
+
+      <!-- CARD 2 -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-id">JC-002</span>
+            <span class="card-customer">अमित साहू</span>
+          </div>
+          <span class="card-status status-working">काम चालू</span>
+        </div>
+
+        <div class="card-vehicle-row">
+          <span class="vehicle-desc">Splendor Plus</span>
+          <span class="vehicle-plate">CG 04 KD 7312</span>
+        </div>
+
+        <div class="card-note-row">डिलीवरी: शाम 6 बजे</div>
+
+        <div class="health-badges-label">व्हीकल हेल्थ सिस्टम</div>
+        <div class="health-badges">
+          <div class="badge is-on" data-badge="engine">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4V2H17V4H20V8H22V15H20V19H17V21H15V19H9V21H7V19H4V15H2V8H4V4H7M6 6V17H18V6H6Z"/></svg>
+            <span>Engine &amp; Oil</span>
+          </div>
+          <div class="badge" data-badge="brakes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 5V3M12 21V19M5 12H3M21 12H19" stroke="currentColor" stroke-width="2"/></svg>
+            <span>Brakes</span>
+          </div>
+          <div class="badge" data-badge="clutch">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2V6M12 18V22M2 12H6M18 12H22M4.9 4.9L7.8 7.8M16.2 16.2L19.1 19.1M4.9 19.1L7.8 16.2M16.2 7.8L19.1 4.9" stroke="currentColor" stroke-width="2"/></svg>
+            <span>Clutch &amp; Chain</span>
+          </div>
+          <div class="badge" data-badge="filters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V7L14 14V20L10 18V14L3 7V4Z"/></svg>
+            <span>Filters</span>
+          </div>
+          <div class="badge is-on" data-badge="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.7 19.3L16.4 13C17.4 11.4 17.2 9.2 15.8 7.8C14.3 6.3 12.1 6.1 10.5 7.1L13.3 9.9L11.9 11.3L9.1 8.5C8.1 10.1 8.3 12.3 9.8 13.8C11.2 15.2 13.4 15.4 15 14.4L21.3 20.7C21.7 21.1 22.3 21.1 22.7 20.7C23.1 20.3 23.1 19.7 22.7 19.3Z"/></svg>
+            <span>General Service</span>
+          </div>
+        </div>
+
+        <div class="items-table">
+          <div class="line-item">
+            <span class="item-name">इंजन ऑयल</span>
+            <span class="item-dots"></span>
+            <span class="item-price">₹350</span>
+          </div>
+          <div class="line-item">
+            <span class="item-name">जनरल सर्विस</span>
+            <span class="item-dots"></span>
+            <span class="item-price">₹200</span>
+          </div>
+        </div>
+
+        <div class="card-summary-row">
+          <div class="card-total">कुल बिल <span class="amount">₹550</span></div>
+          <span class="pay-status pay-due">बाकी ₹550</span>
+        </div>
+
+        <button class="btn btn-slip" type="button">पर्ची भेजें</button>
+      </article>
+    </main>
+  </div>
+
+  <!-- 6. BOTTOM FIXED SPEAK BUTTON -->
+  <footer class="bottom-bar">
+    <button id="speak-btn" class="btn btn-speak" type="button">🎤 बोलकर लिखें</button>
+  </footer>
+</body>
+</html>
