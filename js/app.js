@@ -213,28 +213,71 @@
 
     if (Array.isArray(card.items)) {
       for (var i = 0; i < card.items.length; i++) {
-        var item = card.items[i];
-        var itemEl = document.createElement('div');
-        itemEl.className = 'line-item';
-        if (item.lowConfidence) {
-          itemEl.classList.add('low-confidence');
-        }
+        (function (currentItem) {
+          var isPending = currentItem.approval === 'pending';
+          var itemEl = document.createElement('div');
+          itemEl.className = 'line-item';
+          if (currentItem.lowConfidence) {
+            itemEl.classList.add('low-confidence');
+          }
+          if (isPending) {
+            itemEl.classList.add('is-pending');
+          }
 
-        var nameSpan = document.createElement('span');
-        nameSpan.className = 'item-name';
-        nameSpan.textContent = item.name + (item.approval === 'pending' ? ' (स्वीकृति बाकी)' : '');
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'item-name';
+          nameSpan.textContent = currentItem.name;
 
-        var dotsSpan = document.createElement('span');
-        dotsSpan.className = 'item-dots';
+          var dotsSpan = document.createElement('span');
+          dotsSpan.className = 'item-dots';
 
-        var priceSpan = document.createElement('span');
-        priceSpan.className = 'item-price';
-        priceSpan.textContent = '₹' + item.amount;
+          var priceSpan = document.createElement('span');
+          priceSpan.className = 'item-price';
+          priceSpan.textContent = '₹' + currentItem.amount;
 
-        itemEl.appendChild(nameSpan);
-        itemEl.appendChild(dotsSpan);
-        itemEl.appendChild(priceSpan);
-        itemsTable.appendChild(itemEl);
+          itemEl.appendChild(nameSpan);
+          itemEl.appendChild(dotsSpan);
+          itemEl.appendChild(priceSpan);
+          itemsTable.appendChild(itemEl);
+
+          if (isPending) {
+            var actionsRow = document.createElement('div');
+            actionsRow.className = 'pending-actions';
+
+            var tagSpan = document.createElement('span');
+            tagSpan.className = 'pending-tag';
+            tagSpan.textContent = 'Pending Customer Approval';
+            actionsRow.appendChild(tagSpan);
+
+            var btnGroup = document.createElement('div');
+            btnGroup.className = 'pending-btn-group';
+
+            var approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn-approve';
+            approveBtn.textContent = 'मंज़ूर';
+            approveBtn.addEventListener('click', function () {
+              if (store && typeof store.approveItem === 'function') {
+                store.approveItem(card.id, currentItem.id);
+                app.renderAll();
+              }
+            });
+            btnGroup.appendChild(approveBtn);
+
+            if (BoloCard.router && typeof BoloCard.router.buildWhatsAppUrl === 'function') {
+              var waLink = document.createElement('a');
+              waLink.className = 'btn-wa-approve';
+              waLink.href = BoloCard.router.buildWhatsAppUrl(card, currentItem, totalAmount);
+              waLink.target = '_blank';
+              waLink.rel = 'noopener noreferrer';
+              waLink.textContent = 'WhatsApp मंज़ूरी';
+              btnGroup.appendChild(waLink);
+            }
+
+            actionsRow.appendChild(btnGroup);
+            itemsTable.appendChild(actionsRow);
+          }
+        })(card.items[i]);
       }
     }
     cardEl.appendChild(itemsTable);
@@ -278,6 +321,66 @@
     return cardEl;
   }
 
+  function renderVoiceGallaPanel(summary, spokenText) {
+    var panel = document.getElementById('voice-galla-panel');
+    if (!panel || !summary) {
+      return;
+    }
+
+    var heading = document.createElement('div');
+    heading.className = 'galla-heading';
+    heading.textContent = 'आज का गल्ला (हिसाब)';
+
+    var grid = document.createElement('div');
+    grid.className = 'galla-grid';
+
+    var metrics = [
+      { label: 'कुल गाड़ियाँ', val: String(summary.vehicleCount) },
+      { label: 'कुल काम', val: '₹' + summary.totalWork },
+      { label: 'मिला (Paid)', val: '₹' + summary.received },
+      { label: 'बाकी (Due)', val: '₹' + summary.pending }
+    ];
+
+    for (var m = 0; m < metrics.length; m++) {
+      var cell = document.createElement('div');
+      cell.className = 'galla-cell';
+
+      var lbl = document.createElement('span');
+      lbl.className = 'galla-label';
+      lbl.textContent = metrics[m].label;
+
+      var val = document.createElement('span');
+      val.className = 'galla-value';
+      val.textContent = metrics[m].val;
+
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      grid.appendChild(cell);
+    }
+
+    var spokenEl = document.createElement('div');
+    spokenEl.className = 'galla-spoken';
+    spokenEl.textContent = spokenText || '';
+
+    panel.replaceChildren(heading, grid, spokenEl);
+    panel.hidden = false;
+  }
+
+  function renderFeedback(message, isError) {
+    var box = document.getElementById('status-feedback');
+    if (!box) {
+      return;
+    }
+    if (!message) {
+      box.textContent = '';
+      box.hidden = true;
+      return;
+    }
+    box.textContent = message;
+    box.className = 'status-feedback' + (isError ? ' is-error' : '');
+    box.hidden = false;
+  }
+
   var app = {
     renderAll: function () {
       var listContainer = document.getElementById('card-list');
@@ -293,6 +396,38 @@
       }
 
       listContainer.replaceChildren(fragment);
+    },
+
+    handleTranscript: function (text, context) {
+      if (!BoloCard.router || typeof BoloCard.router.dispatch !== 'function') {
+        return null;
+      }
+      var res = BoloCard.router.dispatch(text, context);
+      if (!res) {
+        return null;
+      }
+
+      if (res.intent === 'CORRECTION' && res.segments && BoloCard.corrections) {
+        var tBox = document.getElementById('transcript-box');
+        if (tBox) {
+          BoloCard.corrections.renderTranscript(tBox, res.segments);
+        }
+      } else if (typeof text === 'string' && text.trim().length > 0) {
+        var tBoxPlain = document.getElementById('transcript-box');
+        if (tBoxPlain) {
+          var sp = document.createElement('span');
+          sp.textContent = text;
+          tBoxPlain.replaceChildren(sp);
+        }
+      }
+
+      if (res.intent === 'VOICE_GALLA' && res.ok && res.summary) {
+        renderVoiceGallaPanel(res.summary, res.spokenText);
+      }
+
+      renderFeedback(res.message || '', !res.ok);
+      this.renderAll();
+      return res;
     },
 
     init: function () {

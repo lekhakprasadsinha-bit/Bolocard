@@ -141,7 +141,7 @@
         if (typeof itm.amount !== 'number' || !Number.isFinite(itm.amount)) {
           return false;
         }
-        if (itm.approval !== 'approved' && itm.approval !== 'pending') {
+        if (itm.approval !== undefined && typeof itm.approval !== 'string') {
           return false;
         }
       }
@@ -402,6 +402,68 @@
       return this.updateCard(cardId, { payment: payment });
     },
 
+    approveItem: function (cardId, itemId) {
+      return this.updateItem(cardId, itemId, { approval: 'approved' });
+    },
+
+    getTodaySummary: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      function toLocalDateKey(val) {
+        if (!val || typeof val !== 'string') {
+          return null;
+        }
+        var d = new Date(val);
+        if (isNaN(d.getTime())) {
+          return null;
+        }
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      var now = new Date();
+      var todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      var vehicleCount = 0;
+      var totalWork = 0;
+      var received = 0;
+      var pending = 0;
+
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var c = inMemoryState.cards[i];
+        var createdKey = toLocalDateKey(c.createdAt);
+        var updatedKey = toLocalDateKey(c.updatedAt);
+        if (createdKey !== todayKey && updatedKey !== todayKey) {
+          continue;
+        }
+
+        var cardTotal = this.computeTotal(c);
+        var rawPaid = 0;
+        if (c.payment && typeof c.payment.paidAmount === 'number' && Number.isFinite(c.payment.paidAmount)) {
+          rawPaid = c.payment.paidAmount;
+        } else if (c.payment && c.payment.status === 'paid') {
+          rawPaid = cardTotal;
+        }
+        var cardReceived = Math.min(cardTotal, Math.max(0, rawPaid));
+        var cardPending = Math.max(0, cardTotal - cardReceived);
+
+        vehicleCount += 1;
+        totalWork += cardTotal;
+        received += cardReceived;
+        pending += cardPending;
+      }
+
+      return {
+        dateKey: todayKey,
+        vehicleCount: vehicleCount,
+        totalWork: totalWork,
+        received: received,
+        pending: pending
+      };
+    },
+
     getHistoryForVehicle: function (vehicleNumber) {
       if (!vehicleNumber) {
         return [];
@@ -446,7 +508,7 @@
       var total = 0;
       for (var i = 0; i < card.items.length; i++) {
         var item = card.items[i];
-        if (item && item.approval === 'approved' && typeof item.amount === 'number') {
+        if (item && item.approval !== 'pending' && typeof item.amount === 'number' && Number.isFinite(item.amount)) {
           total += item.amount;
         }
       }
@@ -468,7 +530,7 @@
 
       for (var i = 0; i < card.items.length; i++) {
         var item = card.items[i];
-        if (item && item.approval === 'approved' && item.badge) {
+        if (item && item.approval !== 'pending' && item.badge) {
           if (Object.prototype.hasOwnProperty.call(badges, item.badge)) {
             badges[item.badge] = true;
           }
