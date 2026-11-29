@@ -1,6 +1,7 @@
 /**
  * BoloCard - Main UI Application Module
- * Renders job cards directly from the data store into #card-list using safe DOM APIs.
+ * Renders job cards, Live Daily Galla strip, Rate-Card quick add, bilingual toggle,
+ * overflow menu modals, and Estimate Slip modal using pure DOM APIs.
  * 100% textContent & createElement - zero unsanitized sinks.
  */
 
@@ -8,15 +9,226 @@
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var LANG_STORAGE_KEY = 'bolocard_lang';
   var activeCardId = null;
   var activeSlipCardId = null;
-  var originalSpeakBtnText = '';
+  var currentLang = 'hi';
+
+  var RATE_CARD_KEYS = [
+    { key: 'engine_oil', en: 'Engine Oil', sub: '20W40' },
+    { key: 'front_brake_pad', en: 'Front Brake Pad', sub: 'Disc/Drum' },
+    { key: 'clutch_wire', en: 'Clutch Wire', sub: 'OEM Cable' },
+    { key: 'air_filter', en: 'Air Filter', sub: 'Clean/New' },
+    { key: 'general_service', en: 'General Service', sub: 'Tuning+Wash' },
+    { key: 'spark_plug', en: 'Spark Plug', sub: 'Standard' }
+  ];
+
+  var I18N = {
+    hi: {
+      brand_tagline: 'बोलो, जॉब-कार्ड तैयार',
+      badge_offline_text: 'OFFLINE READY',
+      btn_demo: '▶ Try Live Demo (No Mic Needed)',
+      menu_heading: 'गैराज टूल्स व जानकारी',
+      menu_reset: 'डेमो डेटा रीसेट करें',
+      menu_clear: 'सारे कार्ड साफ़ करें',
+      menu_tips: 'बोलने के टिप्स',
+      menu_workshop: 'वर्कशॉप व रेट-कार्ड जानकारी',
+      galla_badge: 'गल्ला / DAILY SUMMARY',
+      galla_sub: 'आज की कुल गाड़ियां व वसूली विवरण',
+      kpi_vehicles: 'कुल गाड़ियां',
+      kpi_work: 'कुल काम',
+      kpi_paid: 'मिला (Paid)',
+      kpi_due: 'बाकी (Due)',
+      voice_title: 'आपने बोला (Voice Console)',
+      mic_ready: 'MIC READY',
+      mic_listening: 'सुन रहा हूँ... बोलिए',
+      btn_speak: 'बोलकर लिखें',
+      btn_listening: 'सुन रहा हूँ... बोलिए',
+      transcript_header: 'सुनाई दिया (Live Text)',
+      btn_clear: 'साफ़ करें',
+      transcript_placeholder: 'यहाँ आपकी बोली हुई बात दिखेगी...',
+      quick_examples_title: 'जल्दी बोलने के उदाहरण (टैप करें):',
+      typed_label: 'यहाँ लिखकर भी भेज सकते हैं:',
+      typed_placeholder: 'यहाँ लिखकर भी भेज सकते हैं...',
+      btn_send: 'भेजें',
+      rate_card_title: 'दुकान रेट-कार्ड (1-Tap Add)',
+      rate_card_tag: 'मानक दरें',
+      rate_card_sub: 'पार्ट पर टैप करें, वह सीधे सक्रिय जॉब-कार्ड में जुड़ जाएगा:',
+      active_cards_title: 'सक्रिय जॉब-कार्ड्स (ACTIVE CARDS)',
+      guide_title: 'बोलने के टिप्स व कमांड',
+      guide_sub: 'गैराज के काम बोलते समय ये आसान वाक्य बोलें:',
+      guide_ex1_title: '1. नया जॉब कार्ड बनाना:',
+      guide_ex1_text: '"गाड़ी Activa 6G, नंबर CG 04 RT 2468, कस्टमर नाम... इंजन ऑयल 420, ब्रेक पैड 350"',
+      guide_ex2_title: '2. बोलते-बोलते सुधार (Self-Correction):',
+      guide_ex2_text: '"फ्रंट ब्रेक पैड 350 नहीं रुको 400" या "जनरल सर्विस हटा दो"',
+      guide_ex3_title: '3. आज का गल्ला हिसाब:',
+      guide_ex3_text: '"आज का हिसाब बताओ"',
+      btn_understood: 'समझ गया / बंद करें',
+      workshop_title: 'वर्कशॉप व रेट-कार्ड जानकारी',
+      workshop_name_label: 'वर्कशॉप का नाम (पर्ची और हेडर पर दिखेगा):',
+      workshop_note: 'सभी डेटा आपके ब्राउज़र (localStorage) में सुरक्षित रहता है। 59 ऑटोमोबाइल पार्ट्स की मानक दरें पहले से लोड हैं।',
+      btn_save_close: 'सेव करें व बंद करें',
+      btn_cancel: 'रद्द करें',
+      dock_cards: 'कार्ड्स',
+      dock_galla: 'गल्ला',
+      dock_speak: 'बोलें',
+      dock_slip: 'पर्ची',
+      dock_tips: 'टिप्स',
+      bottom_live_demo: '▶ लाइव डेमो',
+      bottom_view_slip: 'पर्ची देखें',
+      empty_cards: 'कोई जॉब-कार्ड नहीं है। ऊपर बोलकर लिखें या डेमो डेटा लोड करें।',
+      health_label: 'व्हीकल हेल्थ सिस्टम',
+      prev_visit_today: 'पिछली विज़िट: आज',
+      prev_visit_days: ' दिन पहले',
+      prev_visit_prefix: 'पिछली विज़िट: ',
+      delivery_prefix: 'डिलीवरी: ',
+      pending_tag: 'Pending Customer Approval',
+      btn_approve: 'मंज़ूर',
+      btn_wa_approve: 'WhatsApp मंज़ूरी',
+      total_label: 'कुल बिल ',
+      status_label_paid: 'Paid',
+      status_label_due: 'बाकी ₹',
+      btn_slip: 'पर्ची भेजें',
+      btn_card_speak: 'बोलकर सुनाएं',
+      galla_heading: 'आज का गल्ला (हिसाब)',
+      galla_m_vehicles: 'कुल गाड़ियाँ',
+      galla_m_work: 'कुल काम',
+      galla_m_paid: 'मिला (Paid)',
+      galla_m_due: 'बाकी (Due)',
+      slip_pay_full: 'पूरा पैसा मिला',
+      slip_pay_due: 'फिर से बाकी करें',
+      slip_wa: 'WhatsApp पर भेजें',
+      slip_png: 'PNG डाउनलोड',
+      slip_listen: 'एस्टीमेट सुनें 🔊',
+      slip_print: 'प्रिंट करें',
+      slip_close: 'बंद करें',
+      msg_empty_input: 'पहले कुछ लिखिए।',
+      msg_reset_done: 'डेमो डेटा रीसेट हो गया।',
+      msg_cleared: 'सारे जॉब-कार्ड साफ़ कर दिए गए।',
+      msg_shop_saved: 'वर्कशॉप नाम सेव हो गया।',
+      msg_status_updated: 'स्टेटस अपडेट किया गया।',
+      msg_rate_added: 'जुड़ा: ',
+      msg_no_card_slip: 'पर्ची दिखाने के लिए कोई कार्ड उपलब्ध नहीं है।',
+      status_opt_working: 'काम चालू',
+      status_opt_ready: 'Ready for Pickup',
+      status_opt_delivered: 'Delivered',
+      vehicles_unit: ' वाहन',
+      cards_badge_unit: ' CARDS'
+    },
+    en: {
+      brand_tagline: 'Speak & Job-Card is Ready',
+      badge_offline_text: 'OFFLINE READY',
+      btn_demo: '▶ Try Live Demo (No Mic Needed)',
+      menu_heading: 'Workshop Tools & Info',
+      menu_reset: 'Load / Reset Demo Data',
+      menu_clear: 'Clear All Cards',
+      menu_tips: 'Quick Voice Tips',
+      menu_workshop: 'Workshop & Rate Info',
+      galla_badge: 'GALLA / DAILY SUMMARY',
+      galla_sub: "Today's total vehicles and collection ledger",
+      kpi_vehicles: 'Total Vehicles',
+      kpi_work: 'Total Work',
+      kpi_paid: 'Received (Paid)',
+      kpi_due: 'Pending (Due)',
+      voice_title: 'Spoken Stream (Voice Console)',
+      mic_ready: 'MIC READY',
+      mic_listening: 'Listening... Speak Now',
+      btn_speak: 'Tap to Speak',
+      btn_listening: 'Listening... Tap to Stop',
+      transcript_header: 'Live Recognized Text',
+      btn_clear: 'Clear',
+      transcript_placeholder: 'Your spoken workshop commands will appear here...',
+      quick_examples_title: 'Quick Voice Examples (Tap to Run):',
+      typed_label: 'Or type manually here (Keyboard Fallback):',
+      typed_placeholder: 'Type parts, vehicle, or command (e.g. Honda oil 350)...',
+      btn_send: 'Send',
+      rate_card_title: 'Shop Rate-Card (1-Tap Add)',
+      rate_card_tag: 'STANDARD RATES',
+      rate_card_sub: 'Tap any standard part to add directly to the active job card:',
+      active_cards_title: 'ACTIVE WORKSHOP JOB CARDS',
+      guide_title: 'Quick Voice Commands Guide',
+      guide_sub: 'Speak natural Hindi/English phrases for fast job-card entry:',
+      guide_ex1_title: '1. Create New Job Card:',
+      guide_ex1_text: '"गाड़ी Activa 6G, नंबर CG 04 RT 2468, customer name... engine oil 420, brake pad 350"',
+      guide_ex2_title: '2. Live Self-Correction:',
+      guide_ex2_text: '"फ्रंट ब्रेक पैड 350 नहीं रुको 400" or "जनरल सर्विस हटा दो"',
+      guide_ex3_title: '3. Daily Galla Summary:',
+      guide_ex3_text: '"आज का हिसाब बताओ"',
+      btn_understood: 'Got It / Close',
+      workshop_title: 'Workshop & Rate-Card Info',
+      workshop_name_label: 'Workshop Name (shown on header & slips):',
+      workshop_note: 'All job cards stay saved locally in browser storage (localStorage). 59 standard parts & rates are preloaded.',
+      btn_save_close: 'Save & Close',
+      btn_cancel: 'Cancel',
+      dock_cards: 'Cards',
+      dock_galla: 'Galla',
+      dock_speak: 'Speak',
+      dock_slip: 'Slip',
+      dock_tips: 'Tips',
+      bottom_live_demo: '▶ Live Demo',
+      bottom_view_slip: 'View Slip',
+      empty_cards: 'No job cards yet. Tap Speak, type above, or load demo data from menu.',
+      health_label: 'Vehicle Health System',
+      prev_visit_today: 'Previous Visit: Today',
+      prev_visit_days: ' days ago',
+      prev_visit_prefix: 'Previous Visit: ',
+      delivery_prefix: 'Delivery: ',
+      pending_tag: 'Pending Customer Approval',
+      btn_approve: 'Approve',
+      btn_wa_approve: 'Ask on WhatsApp',
+      total_label: 'Approved Total ',
+      status_label_paid: 'Paid',
+      status_label_due: 'Due ₹',
+      btn_slip: 'Send / View Slip',
+      btn_card_speak: 'Read Aloud',
+      galla_heading: "Today's Galla Summary",
+      galla_m_vehicles: 'Total Vehicles',
+      galla_m_work: 'Total Work',
+      galla_m_paid: 'Paid',
+      galla_m_due: 'Due',
+      slip_pay_full: 'Mark Paid',
+      slip_pay_due: 'Mark Due',
+      slip_wa: 'Share on WhatsApp',
+      slip_png: 'Download PNG',
+      slip_listen: 'Listen Estimate 🔊',
+      slip_print: 'Print Slip',
+      slip_close: 'Close',
+      msg_empty_input: 'Please type something first.',
+      msg_reset_done: 'Demo data restored.',
+      msg_cleared: 'All job cards cleared.',
+      msg_shop_saved: 'Workshop name updated.',
+      msg_status_updated: 'Job card status updated.',
+      msg_rate_added: 'Added: ',
+      msg_no_card_slip: 'No job card available to open slip.',
+      status_opt_working: 'In Progress',
+      status_opt_ready: 'Ready for Pickup',
+      status_opt_delivered: 'Delivered',
+      vehicles_unit: ' Vehicles',
+      cards_badge_unit: ' CARDS'
+    }
+  };
 
   window.BoloCard = window.BoloCard || {};
 
-  /**
-   * Helper to create SVG icon elements safely
-   */
+  function t(key) {
+    var dict = I18N[currentLang] || I18N.hi;
+    if (Object.prototype.hasOwnProperty.call(dict, key)) {
+      return dict[key];
+    }
+    return (I18N.hi && I18N.hi[key]) || key;
+  }
+
+  function loadSavedLang() {
+    try {
+      var saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'en' || saved === 'hi') {
+        currentLang = saved;
+      }
+    } catch (e) {
+      currentLang = 'hi';
+    }
+  }
+
   function createBadgeIcon(badgeType) {
     var svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -78,17 +290,209 @@
     return svg;
   }
 
-  /**
-   * Build a single card DOM element from card data
-   */
+  function renderFeedback(message, isError) {
+    var box = document.getElementById('status-feedback');
+    if (!box) {
+      return;
+    }
+    if (!message) {
+      box.textContent = '';
+      box.hidden = true;
+      return;
+    }
+    box.textContent = message;
+    box.className = 'status-feedback' + (isError ? ' is-error' : '');
+    box.hidden = false;
+  }
+
+  function getTargetCardForQuickAdd() {
+    var store = BoloCard.store;
+    if (!store) {
+      return null;
+    }
+    var cards = store.getCards();
+    if (!cards || cards.length === 0) {
+      return null;
+    }
+    if (activeCardId) {
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].id === activeCardId && cards[i].status !== 'Delivered') {
+          return cards[i];
+        }
+      }
+    }
+    for (var j = cards.length - 1; j >= 0; j--) {
+      if (cards[j].status !== 'Delivered') {
+        return cards[j];
+      }
+    }
+    return cards[cards.length - 1];
+  }
+
+  function updateGallaAndHeaderCounts() {
+    var store = BoloCard.store;
+    if (!store) {
+      return;
+    }
+
+    var shopEl = document.getElementById('shop-name-display');
+    if (shopEl && typeof store.getShopName === 'function') {
+      shopEl.textContent = store.getShopName();
+    }
+
+    var summary = (typeof store.getTodaySummary === 'function')
+      ? store.getTodaySummary()
+      : { vehicleCount: 0, totalWork: 0, received: 0, pending: 0 };
+
+    var vehEl = document.getElementById('galla-kpi-vehicles');
+    var workEl = document.getElementById('galla-kpi-work');
+    var paidEl = document.getElementById('galla-kpi-paid');
+    var dueEl = document.getElementById('galla-kpi-due');
+
+    if (vehEl) {
+      vehEl.textContent = summary.vehicleCount + t('vehicles_unit');
+    }
+    if (workEl) {
+      workEl.textContent = '₹' + summary.totalWork;
+    }
+    if (paidEl) {
+      paidEl.textContent = '₹' + summary.received;
+    }
+    if (dueEl) {
+      dueEl.textContent = '₹' + summary.pending;
+    }
+
+    var cards = store.getCards();
+    var countBadge = document.getElementById('cards-count-badge');
+    if (countBadge) {
+      countBadge.textContent = cards.length + t('cards_badge_unit');
+    }
+
+    var target = getTargetCardForQuickAdd();
+    var activeHint = document.getElementById('cards-active-hint');
+    var desktopLabel = document.getElementById('desktop-active-card-label');
+    if (target) {
+      var labelText = target.jobNo + ' • ' + (target.customerName || '') + (target.vehicleModel ? (' (' + target.vehicleModel + ')') : '');
+      if (activeHint) {
+        activeHint.textContent = target.jobNo;
+      }
+      if (desktopLabel) {
+        desktopLabel.textContent = labelText;
+      }
+    } else {
+      if (activeHint) {
+        activeHint.textContent = '';
+      }
+      if (desktopLabel) {
+        desktopLabel.textContent = currentLang === 'en' ? 'No Active Card' : 'कोई सक्रिय कार्ड नहीं';
+      }
+    }
+  }
+
+  function renderRateCardGrid() {
+    var grid = document.getElementById('rate-card-grid');
+    var dict = BoloCard.dictionary;
+    if (!grid || !dict || typeof dict.getPart !== 'function') {
+      return;
+    }
+
+    var fragment = document.createDocumentFragment();
+
+    for (var i = 0; i < RATE_CARD_KEYS.length; i++) {
+      (function (entry) {
+        var part = dict.getPart(entry.key);
+        if (!part) {
+          return;
+        }
+        var rate = (typeof dict.getRate === 'function') ? dict.getRate(entry.key, '2W') : part.defaultRate;
+        if (typeof rate !== 'number' || !Number.isFinite(rate)) {
+          return;
+        }
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rate-chip';
+        btn.setAttribute('data-part-key', entry.key);
+
+        var infoDiv = document.createElement('div');
+        infoDiv.className = 'rate-chip-info';
+
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'rate-chip-name';
+        nameSpan.textContent = (currentLang === 'en') ? entry.en : part.nameHi;
+
+        var subSpan = document.createElement('span');
+        subSpan.className = 'rate-chip-sub';
+        subSpan.textContent = (currentLang === 'en') ? part.nameHi : entry.sub;
+
+        infoDiv.appendChild(nameSpan);
+        infoDiv.appendChild(subSpan);
+
+        var priceSpan = document.createElement('span');
+        priceSpan.className = 'rate-chip-price';
+        priceSpan.textContent = '₹' + rate;
+
+        btn.appendChild(infoDiv);
+        btn.appendChild(priceSpan);
+
+        btn.addEventListener('click', function () {
+          handleQuickRateAdd(part, rate, entry);
+        });
+
+        fragment.appendChild(btn);
+      })(RATE_CARD_KEYS[i]);
+    }
+
+    grid.replaceChildren(fragment);
+  }
+
+  function handleQuickRateAdd(part, rate, entry) {
+    var store = BoloCard.store;
+    if (!store) {
+      return;
+    }
+    var target = getTargetCardForQuickAdd();
+    if (!target) {
+      target = store.createCard({
+        customerName: currentLang === 'en' ? 'Walk-in Customer' : 'वॉक-इन ग्राहक',
+        vehicleModel: '2W Vehicle',
+        vehicleNumber: '',
+        status: 'काम चालू'
+      });
+    }
+
+    activeCardId = target.id;
+    store.addItem(target.id, {
+      name: part.nameHi,
+      amount: rate,
+      partKey: part.key,
+      badge: part.badge || 'general',
+      approval: 'approved',
+      lowConfidence: false
+    });
+
+    var displayName = (currentLang === 'en') ? entry.en : part.nameHi;
+    renderFeedback(t('msg_rate_added') + displayName + ' (₹' + rate + ') -> ' + target.jobNo, false);
+    app.renderAll();
+  }
+
   function renderCardElement(card) {
     var store = BoloCard.store;
     var totalAmount = store.computeTotal(card);
     var activeBadges = store.computeBadges(card);
+    var selectedTarget = getTargetCardForQuickAdd();
 
     var cardEl = document.createElement('article');
     cardEl.className = 'card';
     cardEl.setAttribute('data-card-id', card.id);
+    if (card.status === 'Delivered') {
+      cardEl.classList.add('card-status-delivered');
+    } else if (card.status === 'काम चालू') {
+      cardEl.classList.add('card-status-working');
+    }
+    if (selectedTarget && selectedTarget.id === card.id) {
+      cardEl.classList.add('is-selected-card');
+    }
 
     // 1. Header (ID, Customer, Status)
     var headerEl = document.createElement('div');
@@ -159,24 +563,24 @@
         var prevEl = document.createElement('div');
         prevEl.className = 'prev-visit';
         prevEl.textContent = (latestOlder.daysAgo === 0)
-          ? 'पिछली विज़िट: आज'
-          : ('पिछली विज़िट: ' + latestOlder.daysAgo + ' दिन पहले');
+          ? t('prev_visit_today')
+          : (t('prev_visit_prefix') + latestOlder.daysAgo + t('prev_visit_days'));
         cardEl.appendChild(prevEl);
       }
     }
 
-    // 4. Note Row (Delivery note only)
+    // 4. Delivery Note Row
     if (card.deliveryNote) {
       var noteEl = document.createElement('div');
       noteEl.className = 'card-note-row';
-      noteEl.textContent = 'डिलीवरी: ' + card.deliveryNote;
+      noteEl.textContent = t('delivery_prefix') + card.deliveryNote;
       cardEl.appendChild(noteEl);
     }
 
-    // 4. Five Health Badges
+    // 5. Five Health Badges
     var badgeLabel = document.createElement('div');
     badgeLabel.className = 'health-badges-label';
-    badgeLabel.textContent = 'व्हीकल हेल्थ सिस्टम';
+    badgeLabel.textContent = t('health_label');
     cardEl.appendChild(badgeLabel);
 
     var badgesContainer = document.createElement('div');
@@ -210,7 +614,7 @@
     }
     cardEl.appendChild(badgesContainer);
 
-    // 5. Line Items Table with Dotted Leaders
+    // 6. Line Items Table with Dotted Leaders
     var itemsTable = document.createElement('div');
     itemsTable.className = 'items-table';
 
@@ -249,7 +653,7 @@
 
             var tagSpan = document.createElement('span');
             tagSpan.className = 'pending-tag';
-            tagSpan.textContent = 'Pending Customer Approval';
+            tagSpan.textContent = t('pending_tag');
             actionsRow.appendChild(tagSpan);
 
             var btnGroup = document.createElement('div');
@@ -258,7 +662,7 @@
             var approveBtn = document.createElement('button');
             approveBtn.type = 'button';
             approveBtn.className = 'btn-approve';
-            approveBtn.textContent = 'मंज़ूर';
+            approveBtn.textContent = t('btn_approve');
             approveBtn.addEventListener('click', function () {
               if (store && typeof store.approveItem === 'function') {
                 store.approveItem(card.id, currentItem.id);
@@ -273,7 +677,7 @@
               waLink.href = BoloCard.router.buildWhatsAppUrl(card, currentItem, totalAmount);
               waLink.target = '_blank';
               waLink.rel = 'noopener noreferrer';
-              waLink.textContent = 'WhatsApp मंज़ूरी';
+              waLink.textContent = t('btn_wa_approve');
               btnGroup.appendChild(waLink);
             }
 
@@ -285,13 +689,13 @@
     }
     cardEl.appendChild(itemsTable);
 
-    // 6. Summary Row (Total + Paid/Due Badge)
+    // 7. Summary Row (Total + Paid/Due Badge)
     var summaryRow = document.createElement('div');
     summaryRow.className = 'card-summary-row';
 
     var totalEl = document.createElement('div');
     totalEl.className = 'card-total';
-    totalEl.appendChild(document.createTextNode('कुल बिल '));
+    totalEl.appendChild(document.createTextNode(t('total_label')));
 
     var amountSpan = document.createElement('span');
     amountSpan.className = 'amount';
@@ -302,29 +706,93 @@
     paySpan.className = 'pay-status';
     if (card.payment && card.payment.status === 'paid') {
       paySpan.classList.add('pay-paid');
-      paySpan.textContent = 'Paid';
+      paySpan.textContent = t('status_label_paid');
     } else {
       paySpan.classList.add('pay-due');
       var paidAmt = (card.payment && typeof card.payment.paidAmount === 'number') ? card.payment.paidAmount : 0;
       var remaining = Math.max(0, totalAmount - paidAmt);
-      paySpan.textContent = 'बाकी ₹' + remaining;
+      paySpan.textContent = t('status_label_due') + remaining;
     }
 
     summaryRow.appendChild(totalEl);
     summaryRow.appendChild(paySpan);
     cardEl.appendChild(summaryRow);
 
-    // 7. Action Button
+    // 8. Card Bottom Action Bar (Slip, Read Aloud, Status Switcher)
+    var actionsBar = document.createElement('div');
+    actionsBar.className = 'card-actions-bar';
+
+    var btnPair = document.createElement('div');
+    btnPair.className = 'card-action-btns';
+
     var slipBtn = document.createElement('button');
     slipBtn.className = 'btn btn-slip';
     slipBtn.type = 'button';
-    slipBtn.textContent = 'पर्ची भेजें';
+    slipBtn.textContent = t('btn_slip');
     slipBtn.addEventListener('click', function () {
+      activeCardId = card.id;
       openSlipPanel(card.id);
     });
-    cardEl.appendChild(slipBtn);
+    btnPair.appendChild(slipBtn);
+
+    var readBtn = document.createElement('button');
+    readBtn.className = 'btn btn-card-speak';
+    readBtn.type = 'button';
+    readBtn.textContent = t('btn_card_speak');
+    readBtn.addEventListener('click', function () {
+      speakCardEstimate(card);
+    });
+    btnPair.appendChild(readBtn);
+
+    var statusSelect = document.createElement('select');
+    statusSelect.className = 'card-status-select';
+    statusSelect.setAttribute('aria-label', card.jobNo + ' Status');
+
+    var statusOpts = [
+      { value: 'काम चालू', label: t('status_opt_working') },
+      { value: 'Ready for Pickup', label: t('status_opt_ready') },
+      { value: 'Delivered', label: t('status_opt_delivered') }
+    ];
+    for (var s = 0; s < statusOpts.length; s++) {
+      var optEl = document.createElement('option');
+      optEl.value = statusOpts[s].value;
+      optEl.textContent = statusOpts[s].label;
+      if (card.status === statusOpts[s].value) {
+        optEl.selected = true;
+      }
+      statusSelect.appendChild(optEl);
+    }
+    statusSelect.addEventListener('change', function () {
+      if (store && typeof store.updateCard === 'function') {
+        store.updateCard(card.id, { status: statusSelect.value });
+        renderFeedback(card.jobNo + ': ' + t('msg_status_updated'), false);
+        app.renderAll();
+      }
+    });
+
+    actionsBar.appendChild(btnPair);
+    actionsBar.appendChild(statusSelect);
+    cardEl.appendChild(actionsBar);
 
     return cardEl;
+  }
+
+  function speakCardEstimate(card) {
+    if (!BoloCard.slip || !BoloCard.speech || typeof BoloCard.speech.speak !== 'function') {
+      var micEl = document.getElementById('mic-status');
+      if (micEl) {
+        micEl.textContent = 'इस डिवाइस में हिंदी आवाज़ नहीं है। जवाब स्क्रीन पर पढ़ें।';
+      }
+      return;
+    }
+    var model = BoloCard.slip.buildSlip(card);
+    var ttsRes = BoloCard.speech.speak(BoloCard.slip.buildSpokenText(model));
+    if (ttsRes && !ttsRes.ok && ttsRes.message) {
+      var micStatusEl = document.getElementById('mic-status');
+      if (micStatusEl) {
+        micStatusEl.textContent = ttsRes.message;
+      }
+    }
   }
 
   function renderVoiceGallaPanel(summary, spokenText) {
@@ -335,16 +803,16 @@
 
     var heading = document.createElement('div');
     heading.className = 'galla-heading';
-    heading.textContent = 'आज का गल्ला (हिसाब)';
+    heading.textContent = t('galla_heading');
 
     var grid = document.createElement('div');
     grid.className = 'galla-grid';
 
     var metrics = [
-      { label: 'कुल गाड़ियाँ', val: String(summary.vehicleCount) },
-      { label: 'कुल काम', val: '₹' + summary.totalWork },
-      { label: 'मिला (Paid)', val: '₹' + summary.received },
-      { label: 'बाकी (Due)', val: '₹' + summary.pending }
+      { label: t('galla_m_vehicles'), val: String(summary.vehicleCount) },
+      { label: t('galla_m_work'), val: '₹' + summary.totalWork },
+      { label: t('galla_m_paid'), val: '₹' + summary.received },
+      { label: t('galla_m_due'), val: '₹' + summary.pending }
     ];
 
     for (var m = 0; m < metrics.length; m++) {
@@ -372,21 +840,6 @@
     panel.hidden = false;
   }
 
-  function renderFeedback(message, isError) {
-    var box = document.getElementById('status-feedback');
-    if (!box) {
-      return;
-    }
-    if (!message) {
-      box.textContent = '';
-      box.hidden = true;
-      return;
-    }
-    box.textContent = message;
-    box.className = 'status-feedback' + (isError ? ' is-error' : '');
-    box.hidden = false;
-  }
-
   function closeSlipPanel() {
     var panel = document.getElementById('slip-panel');
     activeSlipCardId = null;
@@ -410,9 +863,12 @@
     activeSlipCardId = card.id;
     var model = BoloCard.slip.buildSlip(card);
 
+    var sheet = document.createElement('div');
+    sheet.className = 'slip-modal-sheet';
+
     var bodyEl = document.createElement('div');
     bodyEl.className = 'slip-body';
-    BoloCard.slip.renderSlip(bodyEl, model, document);
+    BoloCard.slip.renderSlip(bodyEl, model, document, currentLang);
 
     var actionsEl = document.createElement('div');
     actionsEl.className = 'slip-actions';
@@ -422,13 +878,13 @@
       payToggleBtn.type = 'button';
       payToggleBtn.className = 'btn-slip-action btn-pay-toggle';
       if (model.due > 0) {
-        payToggleBtn.textContent = 'पूरा पैसा मिला';
+        payToggleBtn.textContent = t('slip_pay_full');
         payToggleBtn.addEventListener('click', function () {
           BoloCard.store.setPayment(model.cardId, { status: 'paid', paidAmount: model.approvedTotal });
           app.renderAll();
         });
       } else {
-        payToggleBtn.textContent = 'फिर से बाकी करें';
+        payToggleBtn.textContent = t('slip_pay_due');
         payToggleBtn.addEventListener('click', function () {
           BoloCard.store.setPayment(model.cardId, { status: 'due', paidAmount: 0 });
           app.renderAll();
@@ -443,13 +899,13 @@
       waLink.href = BoloCard.slip.buildWhatsAppUrl(model);
       waLink.target = '_blank';
       waLink.rel = 'noopener noreferrer';
-      waLink.textContent = 'WhatsApp पर भेजें';
+      waLink.textContent = t('slip_wa');
       actionsEl.appendChild(waLink);
 
       var pngBtn = document.createElement('button');
       pngBtn.type = 'button';
       pngBtn.className = 'btn-slip-action btn-png-slip';
-      pngBtn.textContent = 'PNG डाउनलोड';
+      pngBtn.textContent = t('slip_png');
       pngBtn.addEventListener('click', function () {
         var canvas = BoloCard.slip.drawPng(model, document);
         if (!canvas || typeof canvas.toBlob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
@@ -481,7 +937,7 @@
       var listenBtn = document.createElement('button');
       listenBtn.type = 'button';
       listenBtn.className = 'btn-slip-action btn-listen-slip';
-      listenBtn.textContent = 'एस्टीमेट सुनें 🔊';
+      listenBtn.textContent = t('slip_listen');
       listenBtn.addEventListener('click', function () {
         if (!BoloCard.speech || typeof BoloCard.speech.speak !== 'function') {
           var micEl = document.getElementById('mic-status');
@@ -499,36 +955,147 @@
         }
       });
       actionsEl.appendChild(listenBtn);
+
+      var printBtn = document.createElement('button');
+      printBtn.type = 'button';
+      printBtn.className = 'btn-slip-action btn-print-slip';
+      printBtn.textContent = t('slip_print');
+      printBtn.addEventListener('click', function () {
+        if (typeof window.print === 'function') {
+          window.print();
+        }
+      });
+      actionsEl.appendChild(printBtn);
     }
 
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'btn-slip-action btn-close-slip';
-    closeBtn.textContent = 'बंद करें';
+    closeBtn.textContent = t('slip_close');
     closeBtn.addEventListener('click', function () {
       closeSlipPanel();
     });
     actionsEl.appendChild(closeBtn);
 
-    panel.replaceChildren(bodyEl, actionsEl);
+    sheet.appendChild(bodyEl);
+    sheet.appendChild(actionsEl);
+    panel.replaceChildren(sheet);
     panel.hidden = false;
   }
 
+  function applyLanguage(lang) {
+    currentLang = (lang === 'en') ? 'en' : 'hi';
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+    } catch (e) {
+      // Ignore storage errors
+    }
+
+    document.documentElement.lang = currentLang;
+
+    var hiBtn = document.getElementById('lang-hi-btn');
+    var enBtn = document.getElementById('lang-en-btn');
+    if (hiBtn && enBtn) {
+      if (currentLang === 'hi') {
+        hiBtn.classList.add('is-active');
+        enBtn.classList.remove('is-active');
+      } else {
+        enBtn.classList.add('is-active');
+        hiBtn.classList.remove('is-active');
+      }
+    }
+
+    var i18nNodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < i18nNodes.length; i++) {
+      var key = i18nNodes[i].getAttribute('data-i18n');
+      if (key) {
+        i18nNodes[i].textContent = t(key);
+      }
+    }
+
+    var textInput = document.getElementById('text-input');
+    if (textInput) {
+      textInput.placeholder = t('typed_placeholder');
+    }
+
+    var speakBtn = document.getElementById('speak-btn');
+    if (speakBtn) {
+      var listeningNow = BoloCard.speech && BoloCard.speech.isListening();
+      speakBtn.textContent = listeningNow ? t('btn_listening') : t('btn_speak');
+    }
+
+    var gallaPanel = document.getElementById('voice-galla-panel');
+    if (gallaPanel && !gallaPanel.hidden && BoloCard.store && typeof BoloCard.store.getTodaySummary === 'function') {
+      var spokenNode = gallaPanel.querySelector('.galla-spoken');
+      var existingSpoken = spokenNode ? spokenNode.textContent : '';
+      renderVoiceGallaPanel(BoloCard.store.getTodaySummary(), existingSpoken);
+    }
+
+    renderRateCardGrid();
+    app.renderAll();
+  }
+
+  function closeOverflowMenu() {
+    var menu = document.getElementById('more-menu-dropdown');
+    var btn = document.getElementById('more-menu-btn');
+    if (menu) {
+      menu.hidden = true;
+    }
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function syncDockButtonStates() {
+    var speakBtn = document.getElementById('speak-btn');
+    var dockSpeakBtn = document.getElementById('dock-speak-btn');
+    var demoBtn = document.getElementById('demo-btn');
+    var dockDemoBtn = document.getElementById('dock-demo-btn');
+
+    if (speakBtn && dockSpeakBtn) {
+      dockSpeakBtn.disabled = Boolean(speakBtn.disabled);
+      if (speakBtn.classList.contains('is-listening')) {
+        dockSpeakBtn.classList.add('is-listening');
+      } else {
+        dockSpeakBtn.classList.remove('is-listening');
+      }
+    }
+    if (demoBtn && dockDemoBtn) {
+      dockDemoBtn.disabled = Boolean(demoBtn.disabled);
+    }
+  }
+
   var app = {
+    setLanguage: function (lang) {
+      applyLanguage(lang);
+    },
+
+    getLanguage: function () {
+      return currentLang;
+    },
+
     renderAll: function () {
       var listContainer = document.getElementById('card-list');
-      if (!listContainer) {
+      if (!listContainer || !BoloCard.store) {
         return;
       }
 
       var cards = BoloCard.store.getCards();
       var fragment = document.createDocumentFragment();
 
-      for (var i = 0; i < cards.length; i++) {
-        fragment.appendChild(renderCardElement(cards[i]));
+      if (cards.length === 0) {
+        var emptyBox = document.createElement('div');
+        emptyBox.className = 'empty-cards-box';
+        emptyBox.textContent = t('empty_cards');
+        fragment.appendChild(emptyBox);
+      } else {
+        for (var i = 0; i < cards.length; i++) {
+          fragment.appendChild(renderCardElement(cards[i]));
+        }
       }
 
       listContainer.replaceChildren(fragment);
+      updateGallaAndHeaderCounts();
 
       if (activeSlipCardId) {
         var slipPanel = document.getElementById('slip-panel');
@@ -615,7 +1182,7 @@
     submitText: function (rawText, shouldClearInput) {
       var trimmed = (typeof rawText === 'string') ? rawText.trim() : '';
       if (trimmed.length === 0) {
-        renderFeedback('पहले कुछ लिखिए।', true);
+        renderFeedback(t('msg_empty_input'), true);
         return null;
       }
       var res = this.handleTranscript(trimmed, { activeCardId: activeCardId });
@@ -629,20 +1196,33 @@
     },
 
     init: function () {
+      loadSavedLang();
+
       if (BoloCard.store) {
         BoloCard.store.load();
       }
-      this.renderAll();
+
+      applyLanguage(currentLang);
 
       var textInput = document.getElementById('text-input');
       var sendBtn = document.getElementById('send-btn');
       var speakBtn = document.getElementById('speak-btn');
       var demoBtn = document.getElementById('demo-btn');
       var micStatus = document.getElementById('mic-status');
+      var micBadge = document.getElementById('mic-status-badge');
       var transcriptBox = document.getElementById('transcript-box');
 
-      if (speakBtn && !originalSpeakBtnText) {
-        originalSpeakBtnText = speakBtn.textContent;
+      var hiBtn = document.getElementById('lang-hi-btn');
+      var enBtn = document.getElementById('lang-en-btn');
+      if (hiBtn) {
+        hiBtn.addEventListener('click', function () {
+          applyLanguage('hi');
+        });
+      }
+      if (enBtn) {
+        enBtn.addEventListener('click', function () {
+          applyLanguage('en');
+        });
       }
 
       if (demoBtn && BoloCard.demo && typeof BoloCard.demo.run === 'function') {
@@ -650,6 +1230,225 @@
           BoloCard.demo.run();
         });
       }
+
+      var dockDemoBtn = document.getElementById('dock-demo-btn');
+      if (dockDemoBtn && demoBtn) {
+        dockDemoBtn.addEventListener('click', function () {
+          demoBtn.click();
+        });
+      }
+
+      var dockSlipBtn = document.getElementById('dock-slip-btn');
+      var dockSlipMobileBtn = document.getElementById('dock-slip-mobile-btn');
+      function handleOpenActiveSlip() {
+        var target = getTargetCardForQuickAdd();
+        if (!target) {
+          renderFeedback(t('msg_no_card_slip'), true);
+          return;
+        }
+        openSlipPanel(target.id);
+      }
+      if (dockSlipBtn) {
+        dockSlipBtn.addEventListener('click', handleOpenActiveSlip);
+      }
+      if (dockSlipMobileBtn) {
+        dockSlipMobileBtn.addEventListener('click', handleOpenActiveSlip);
+      }
+
+      var dockCardsBtn = document.getElementById('dock-cards-btn');
+      if (dockCardsBtn) {
+        dockCardsBtn.addEventListener('click', function () {
+          var cardList = document.getElementById('card-list');
+          if (cardList && typeof cardList.scrollIntoView === 'function') {
+            cardList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
+
+      var dockGallaBtn = document.getElementById('dock-galla-btn');
+      if (dockGallaBtn) {
+        dockGallaBtn.addEventListener('click', function () {
+          var gallaStrip = document.getElementById('galla-strip');
+          if (gallaStrip && typeof gallaStrip.scrollIntoView === 'function') {
+            gallaStrip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
+
+      var clearTransBtn = document.getElementById('clear-transcript-btn');
+      if (clearTransBtn && transcriptBox) {
+        clearTransBtn.addEventListener('click', function () {
+          var ph = document.createElement('span');
+          ph.className = 'transcript-placeholder';
+          ph.setAttribute('data-i18n', 'transcript_placeholder');
+          ph.textContent = t('transcript_placeholder');
+          transcriptBox.replaceChildren(ph);
+          renderFeedback('', false);
+          if (micStatus) {
+            micStatus.textContent = '';
+          }
+        });
+      }
+
+      var quickChips = document.querySelectorAll('.quick-chip');
+      for (var q = 0; q < quickChips.length; q++) {
+        (function (chipBtn) {
+          chipBtn.addEventListener('click', function () {
+            var phrase = chipBtn.getAttribute('data-phrase');
+            if (phrase) {
+              app.submitText(phrase, false);
+            }
+          });
+        })(quickChips[q]);
+      }
+
+      // Three-dot overflow menu & secondary modals
+      var moreBtn = document.getElementById('more-menu-btn');
+      var moreMenu = document.getElementById('more-menu-dropdown');
+      var moreContainer = document.getElementById('more-menu-container');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var opening = moreMenu.hidden;
+          moreMenu.hidden = !opening;
+          moreBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
+      }
+
+      document.addEventListener('click', function (ev) {
+        if (moreContainer && !moreContainer.contains(ev.target)) {
+          closeOverflowMenu();
+        }
+      });
+
+      var slipPanelEl = document.getElementById('slip-panel');
+      if (slipPanelEl) {
+        slipPanelEl.addEventListener('click', function (ev) {
+          if (ev.target === slipPanelEl) {
+            closeSlipPanel();
+          }
+        });
+      }
+
+      var resetDemoMenuBtn = document.getElementById('menu-reset-demo');
+      if (resetDemoMenuBtn) {
+        resetDemoMenuBtn.addEventListener('click', function () {
+          closeOverflowMenu();
+          if (BoloCard.store && typeof BoloCard.store.resetToSeed === 'function') {
+            BoloCard.store.resetToSeed();
+            app.resetSession();
+            app.renderAll();
+            renderFeedback(t('msg_reset_done'), false);
+          }
+        });
+      }
+
+      var clearCardsMenuBtn = document.getElementById('menu-clear-cards');
+      if (clearCardsMenuBtn) {
+        clearCardsMenuBtn.addEventListener('click', function () {
+          closeOverflowMenu();
+          if (BoloCard.store && typeof BoloCard.store.clearCards === 'function') {
+            BoloCard.store.clearCards();
+            app.resetSession();
+            app.renderAll();
+            renderFeedback(t('msg_cleared'), false);
+          }
+        });
+      }
+
+      var guideModal = document.getElementById('voice-guide-modal');
+      var guideMenuBtn = document.getElementById('menu-voice-tips');
+      var dockTipsBtn = document.getElementById('dock-tips-btn');
+      var closeGuideX = document.getElementById('close-guide-x');
+      var closeGuideBtn = document.getElementById('close-guide-btn');
+
+      function openGuideModal() {
+        closeOverflowMenu();
+        if (guideModal) {
+          guideModal.hidden = false;
+        }
+      }
+      function closeGuideModal() {
+        if (guideModal) {
+          guideModal.hidden = true;
+        }
+      }
+      if (guideMenuBtn) {
+        guideMenuBtn.addEventListener('click', openGuideModal);
+      }
+      if (dockTipsBtn) {
+        dockTipsBtn.addEventListener('click', openGuideModal);
+      }
+      if (closeGuideX) {
+        closeGuideX.addEventListener('click', closeGuideModal);
+      }
+      if (closeGuideBtn) {
+        closeGuideBtn.addEventListener('click', closeGuideModal);
+      }
+      if (guideModal) {
+        guideModal.addEventListener('click', function (ev) {
+          if (ev.target === guideModal) {
+            closeGuideModal();
+          }
+        });
+      }
+
+      var workshopModal = document.getElementById('workshop-info-modal');
+      var workshopMenuBtn = document.getElementById('menu-workshop-info');
+      var workshopInput = document.getElementById('workshop-name-input');
+      var saveWorkshopBtn = document.getElementById('save-workshop-btn');
+      var cancelWorkshopBtn = document.getElementById('cancel-workshop-btn');
+      var closeWorkshopX = document.getElementById('close-workshop-x');
+
+      function openWorkshopModal() {
+        closeOverflowMenu();
+        if (workshopInput && BoloCard.store && typeof BoloCard.store.getShopName === 'function') {
+          workshopInput.value = BoloCard.store.getShopName();
+        }
+        if (workshopModal) {
+          workshopModal.hidden = false;
+        }
+      }
+      function closeWorkshopModal() {
+        if (workshopModal) {
+          workshopModal.hidden = true;
+        }
+      }
+      if (workshopMenuBtn) {
+        workshopMenuBtn.addEventListener('click', openWorkshopModal);
+      }
+      if (cancelWorkshopBtn) {
+        cancelWorkshopBtn.addEventListener('click', closeWorkshopModal);
+      }
+      if (closeWorkshopX) {
+        closeWorkshopX.addEventListener('click', closeWorkshopModal);
+      }
+      if (workshopModal) {
+        workshopModal.addEventListener('click', function (ev) {
+          if (ev.target === workshopModal) {
+            closeWorkshopModal();
+          }
+        });
+      }
+      if (saveWorkshopBtn) {
+        saveWorkshopBtn.addEventListener('click', function () {
+          if (BoloCard.store && typeof BoloCard.store.setShopName === 'function' && workshopInput) {
+            BoloCard.store.setShopName(workshopInput.value);
+            closeWorkshopModal();
+            app.renderAll();
+            renderFeedback(t('msg_shop_saved'), false);
+          }
+        });
+      }
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          closeOverflowMenu();
+          closeGuideModal();
+          closeWorkshopModal();
+          closeSlipPanel();
+        }
+      });
 
       if (sendBtn && textInput) {
         sendBtn.addEventListener('click', function () {
@@ -671,11 +1470,17 @@
           }
           BoloCard.speech.startListening({
             onStart: function (msg) {
+              var listenMsg = msg || t('mic_listening');
               if (micStatus) {
-                micStatus.textContent = msg || 'सुन रहा हूँ... बोलिए';
+                micStatus.textContent = listenMsg;
+              }
+              if (micBadge) {
+                micBadge.textContent = 'LIVE STT';
+                micBadge.classList.add('is-live');
               }
               speakBtn.classList.add('is-listening');
-              speakBtn.textContent = msg || 'सुन रहा हूँ... बोलिए';
+              speakBtn.textContent = listenMsg;
+              syncDockButtonStates();
             },
             onInterim: function (interimText) {
               if (transcriptBox) {
@@ -697,13 +1502,35 @@
             },
             onEnd: function () {
               speakBtn.classList.remove('is-listening');
-              if (originalSpeakBtnText) {
-                speakBtn.textContent = originalSpeakBtnText;
+              speakBtn.textContent = t('btn_speak');
+              if (micBadge) {
+                micBadge.textContent = t('mic_ready');
+                micBadge.classList.remove('is-live');
               }
+              syncDockButtonStates();
             }
           });
         });
       }
+
+      var dockSpeakBtn = document.getElementById('dock-speak-btn');
+      if (dockSpeakBtn && speakBtn) {
+        dockSpeakBtn.addEventListener('click', function () {
+          speakBtn.click();
+        });
+      }
+
+      // Sync mobile dock buttons whenever demo.js disables/enables speak-btn/demo-btn
+      if (typeof MutationObserver === 'function') {
+        var syncObserver = new MutationObserver(syncDockButtonStates);
+        if (speakBtn) {
+          syncObserver.observe(speakBtn, { attributes: true, attributeFilter: ['disabled', 'class'] });
+        }
+        if (demoBtn) {
+          syncObserver.observe(demoBtn, { attributes: true, attributeFilter: ['disabled', 'class'] });
+        }
+      }
+      syncDockButtonStates();
     }
   };
 

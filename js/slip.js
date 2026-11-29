@@ -85,10 +85,16 @@
     }
     var due = Math.max(0, approvedTotal - paid);
 
+    var currentShopName = (opts && typeof opts.shopName === 'string' && opts.shopName.trim())
+      ? opts.shopName.trim()
+      : ((root.BoloCard && root.BoloCard.store && typeof root.BoloCard.store.getShopName === 'function')
+        ? root.BoloCard.store.getShopName()
+        : SHOP_NAME);
+
     return {
       ok: true,
       cardId: safeStr(card.id, ''),
-      shopName: SHOP_NAME,
+      shopName: currentShopName,
       heading: SLIP_HEADING,
       jobNo: safeStr(card.jobNo, ''),
       dateText: formatDateDDMMYYYY(opts.now),
@@ -391,18 +397,51 @@
     return canvas;
   }
 
+  function createSampleQrSvg(d) {
+    if (typeof d.createElementNS !== 'function') {
+      return null;
+    }
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = d.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('class', 'upi-qr-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    var rects = [
+      [5, 5, 28, 28, '#181A18'], [9, 9, 20, 20, '#FFFFFF'], [13, 13, 12, 12, '#181A18'],
+      [67, 5, 28, 28, '#181A18'], [71, 9, 20, 20, '#FFFFFF'], [75, 13, 12, 12, '#181A18'],
+      [5, 67, 28, 28, '#181A18'], [9, 71, 20, 20, '#FFFFFF'], [13, 75, 12, 12, '#181A18'],
+      [40, 8, 6, 6, '#181A18'], [50, 14, 8, 6, '#181A18'], [42, 24, 8, 8, '#181A18'],
+      [8, 42, 8, 8, '#181A18'], [22, 44, 6, 8, '#181A18'], [36, 38, 12, 12, '#181A18'],
+      [54, 42, 14, 6, '#181A18'], [76, 40, 8, 8, '#181A18'], [40, 60, 8, 12, '#181A18'],
+      [52, 58, 14, 8, '#181A18'], [74, 62, 16, 6, '#181A18'], [40, 78, 10, 8, '#181A18'],
+      [56, 74, 12, 14, '#181A18'], [74, 76, 14, 14, '#181A18']
+    ];
+    for (var i = 0; i < rects.length; i++) {
+      var r = d.createElementNS(NS, 'rect');
+      r.setAttribute('x', String(rects[i][0]));
+      r.setAttribute('y', String(rects[i][1]));
+      r.setAttribute('width', String(rects[i][2]));
+      r.setAttribute('height', String(rects[i][3]));
+      r.setAttribute('fill', rects[i][4]);
+      svg.appendChild(r);
+    }
+    return svg;
+  }
+
   /**
    * Renders slip content safely inside container using createElement, textContent, replaceChildren.
    */
-  function renderSlip(container, model, doc) {
+  function renderSlip(container, model, doc, lang) {
     var d = doc || (typeof document !== 'undefined' ? document : null);
+    var isEn = (lang === 'en');
     if (!container || !d) {
       return;
     }
     if (!model || !model.ok) {
       var errP = d.createElement('p');
       errP.className = 'slip-error';
-      errP.textContent = (model && model.message) ? model.message : 'पर्ची नहीं बन सकी।';
+      errP.textContent = (model && model.message) ? model.message : (isEn ? 'Unable to generate slip.' : 'पर्ची नहीं बन सकी।');
       container.replaceChildren(errP);
       return;
     }
@@ -410,18 +449,23 @@
     var header = d.createElement('div');
     header.className = 'slip-header';
 
+    var badgeEl = d.createElement('div');
+    badgeEl.className = 'slip-badge';
+    badgeEl.textContent = isEn ? 'ESTIMATE SLIP / WORKSHOP RECEIPT' : 'कच्चा बिल व एस्टिमेट पर्ची';
+
     var shopEl = d.createElement('div');
     shopEl.className = 'slip-shop';
     shopEl.textContent = model.shopName;
 
     var headEl = d.createElement('div');
     headEl.className = 'slip-title';
-    headEl.textContent = model.heading + (model.jobNo ? (' (' + model.jobNo + ')') : '');
+    headEl.textContent = (isEn ? 'Estimate Slip' : model.heading) + (model.jobNo ? (' (' + model.jobNo + ')') : '');
 
     var dateEl = d.createElement('div');
     dateEl.className = 'slip-meta';
-    dateEl.textContent = 'तारीख: ' + model.dateText;
+    dateEl.textContent = (isEn ? 'Date: ' : 'तारीख: ') + model.dateText;
 
+    header.appendChild(badgeEl);
     header.appendChild(shopEl);
     header.appendChild(headEl);
     header.appendChild(dateEl);
@@ -436,13 +480,13 @@
     if (vehParts.length > 0) {
       var vehEl = d.createElement('div');
       vehEl.className = 'slip-meta';
-      vehEl.textContent = 'गाड़ी: ' + vehParts.join(' | ');
+      vehEl.textContent = (isEn ? 'Vehicle: ' : 'गाड़ी: ') + vehParts.join(' | ');
       header.appendChild(vehEl);
     }
     if (model.customerName) {
       var custEl = d.createElement('div');
       custEl.className = 'slip-meta';
-      custEl.textContent = 'ग्राहक: ' + model.customerName;
+      custEl.textContent = (isEn ? 'Customer: ' : 'ग्राहक: ') + model.customerName;
       header.appendChild(custEl);
     }
 
@@ -455,7 +499,7 @@
 
       var nSpan = d.createElement('span');
       nSpan.className = 'slip-item-name';
-      nSpan.textContent = ln.name;
+      nSpan.textContent = (i + 1) + '. ' + ln.name;
 
       var aSpan = d.createElement('span');
       aSpan.className = 'slip-item-amt';
@@ -478,7 +522,7 @@
 
       var pNote = d.createElement('div');
       pNote.className = 'slip-pending-note';
-      pNote.textContent = PENDING_NOTE;
+      pNote.textContent = isEn ? 'Excluded from approved bill total' : PENDING_NOTE;
 
       pendBox.appendChild(pTitle);
       pendBox.appendChild(pNote);
@@ -506,11 +550,13 @@
 
     var tTotal = d.createElement('div');
     tTotal.className = 'slip-total-row';
-    tTotal.textContent = 'कुल बिल: ₹' + model.approvedTotal;
+    tTotal.textContent = (isEn ? 'Approved Total: ₹' : 'कुल बिल: ₹') + model.approvedTotal;
 
     var tPaid = d.createElement('div');
     tPaid.className = 'slip-pay-row';
-    tPaid.textContent = 'जमा: ₹' + model.paid + ' | बाकी: ₹' + model.due;
+    tPaid.textContent = isEn
+      ? ('Paid: ₹' + model.paid + ' | Due: ₹' + model.due)
+      : ('जमा: ₹' + model.paid + ' | बाकी: ₹' + model.due);
 
     totalsBox.appendChild(tTotal);
     totalsBox.appendChild(tPaid);
@@ -518,7 +564,39 @@
 
     var qrBox = d.createElement('div');
     qrBox.className = 'upi-qr-box';
-    qrBox.textContent = QR_PLACEHOLDER_LABEL;
+
+    var qrSvg = createSampleQrSvg(d);
+    if (qrSvg) {
+      var qrFrame = d.createElement('div');
+      qrFrame.className = 'upi-qr-frame';
+      qrFrame.appendChild(qrSvg);
+
+      var qrScanCap = d.createElement('span');
+      qrScanCap.className = 'upi-qr-cap';
+      qrScanCap.textContent = isEn ? 'SAMPLE QR' : 'नमूना QR';
+      qrFrame.appendChild(qrScanCap);
+
+      var qrInfo = d.createElement('div');
+      qrInfo.className = 'upi-qr-info';
+
+      var qrTitle = d.createElement('div');
+      qrTitle.className = 'upi-qr-title';
+      qrTitle.textContent = isEn ? 'Shop UPI QR (Sample Placeholder)' : QR_PLACEHOLDER_LABEL;
+
+      var qrSub = d.createElement('div');
+      qrSub.className = 'upi-qr-sub';
+      qrSub.textContent = isEn
+        ? 'Sample preview only. Link your shop UPI QR here before accepting live payments.'
+        : 'यह केवल नमूना बॉक्स है — असली भुगतान के लिए यहाँ दुकान का UPI QR जोड़ें।';
+
+      qrInfo.appendChild(qrTitle);
+      qrInfo.appendChild(qrSub);
+
+      qrBox.appendChild(qrFrame);
+      qrBox.appendChild(qrInfo);
+    } else {
+      qrBox.textContent = QR_PLACEHOLDER_LABEL;
+    }
     nodes.push(qrBox);
 
     container.replaceChildren.apply(container, nodes);

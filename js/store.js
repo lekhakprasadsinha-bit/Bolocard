@@ -213,6 +213,42 @@
       return inMemoryState;
     },
 
+    clearCards: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      inMemoryState.cards = [];
+      inMemoryState.nextJobNumber = 1;
+      this.save();
+      return [];
+    },
+
+    getShopName: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      if (inMemoryState && inMemoryState.shop && typeof inMemoryState.shop.name === 'string' && inMemoryState.shop.name.trim()) {
+        return inMemoryState.shop.name.trim();
+      }
+      return 'विश्वकर्मा ऑटो वर्क्स, रायपुर';
+    },
+
+    setShopName: function (name) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      var cleaned = (typeof name === 'string' && name.trim().length > 0)
+        ? name.trim().slice(0, 80)
+        : 'विश्वकर्मा ऑटो वर्क्स, रायपुर';
+      if (!inMemoryState.shop || typeof inMemoryState.shop !== 'object') {
+        inMemoryState.shop = { name: cleaned };
+      } else {
+        inMemoryState.shop.name = cleaned;
+      }
+      this.save();
+      return cleaned;
+    },
+
     getCards: function () {
       if (!inMemoryState) {
         this.load();
