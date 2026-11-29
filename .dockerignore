@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gitattributes
+*.md
+*.log
+node_modules
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env*
