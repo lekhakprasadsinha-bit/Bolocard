@@ -1,0 +1,483 @@
+/**
+ * BoloCard - Data Store Module (localStorage)
+ * 100% client-side, zero external dependencies, robust schema validation
+ */
+
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'bolocard_v1';
+  var persistentAvailable = true;
+  var inMemoryState = null;
+
+  window.BoloCard = window.BoloCard || {};
+
+  /**
+   * Generates clean initial seed data
+   */
+  function createSeedState() {
+    var now = new Date();
+    // JC-001 visit is 45 days ago
+    var fortyFiveDaysAgo = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+
+    return {
+      version: 1,
+      shop: {
+        name: 'विश्वकर्मा ऑटो वर्क्स, रायपुर'
+      },
+      nextJobNumber: 3,
+      cards: [
+        {
+          id: 'card_jc001',
+          jobNo: 'JC-001',
+          customerName: 'राहुल वर्मा',
+          vehicleModel: 'Activa 6G',
+          vehicleNumber: 'CG 04 MX 4521',
+          status: 'Delivered',
+          deliveryNote: null,
+          items: [
+            {
+              id: 'item_jc1_1',
+              name: 'इंजन ऑयल Castrol',
+              amount: 420,
+              partKey: 'engine_oil_castrol',
+              badge: 'engine',
+              approval: 'approved',
+              lowConfidence: false
+            }
+          ],
+          payment: {
+            status: 'paid',
+            paidAmount: 420
+          },
+          createdAt: fortyFiveDaysAgo.toISOString(),
+          updatedAt: fortyFiveDaysAgo.toISOString()
+        },
+        {
+          id: 'card_jc002',
+          jobNo: 'JC-002',
+          customerName: 'अमित साहू',
+          vehicleModel: 'Splendor Plus',
+          vehicleNumber: 'CG 04 KD 7312',
+          status: 'काम चालू',
+          deliveryNote: 'शाम 6 बजे',
+          items: [
+            {
+              id: 'item_jc2_1',
+              name: 'इंजन ऑयल',
+              amount: 350,
+              partKey: 'engine_oil',
+              badge: 'engine',
+              approval: 'approved',
+              lowConfidence: false
+            },
+            {
+              id: 'item_jc2_2',
+              name: 'जनरल सर्विस',
+              amount: 200,
+              partKey: 'general_service',
+              badge: 'general',
+              approval: 'approved',
+              lowConfidence: false
+            }
+          ],
+          payment: {
+            status: 'due',
+            paidAmount: 0
+          },
+          createdAt: now.toISOString(),
+          updatedAt: now.toISOString()
+        }
+      ]
+    };
+  }
+
+  /**
+   * Validates schema and types of untrusted data
+   */
+  function isValidState(data) {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+    if (data.version !== 1) {
+      return false;
+    }
+    if (!data.shop || typeof data.shop.name !== 'string') {
+      return false;
+    }
+    if (typeof data.nextJobNumber !== 'number' || !Number.isFinite(data.nextJobNumber)) {
+      return false;
+    }
+    if (!Array.isArray(data.cards)) {
+      return false;
+    }
+
+    for (var i = 0; i < data.cards.length; i++) {
+      var c = data.cards[i];
+      if (!c || typeof c !== 'object') {
+        return false;
+      }
+      if (typeof c.id !== 'string' || typeof c.jobNo !== 'string') {
+        return false;
+      }
+      if (typeof c.customerName !== 'string' || typeof c.vehicleModel !== 'string' || typeof c.vehicleNumber !== 'string') {
+        return false;
+      }
+      if (typeof c.status !== 'string' || !Array.isArray(c.items)) {
+        return false;
+      }
+      if (!c.payment || typeof c.payment.status !== 'string') {
+        return false;
+      }
+
+      for (var j = 0; j < c.items.length; j++) {
+        var itm = c.items[j];
+        if (!itm || typeof itm !== 'object') {
+          return false;
+        }
+        if (typeof itm.id !== 'string' || typeof itm.name !== 'string') {
+          return false;
+        }
+        if (typeof itm.amount !== 'number' || !Number.isFinite(itm.amount)) {
+          return false;
+        }
+        if (itm.approval !== 'approved' && itm.approval !== 'pending') {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Deep clone helper to prevent external state mutation
+   */
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  /**
+   * Normalize vehicle plate for fuzzy matching
+   */
+  function normalizePlate(plate) {
+    if (!plate || typeof plate !== 'string') {
+      return '';
+    }
+    return plate.replace(/\s+/g, '').toUpperCase();
+  }
+
+  var store = {
+    load: function () {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (isValidState(parsed)) {
+            inMemoryState = parsed;
+            persistentAvailable = true;
+            return inMemoryState;
+          }
+        }
+      } catch (err) {
+        // Fall back gracefully on corrupted storage
+      }
+
+      // First time or corrupted: initialize with seed data
+      inMemoryState = createSeedState();
+      this.save();
+      return inMemoryState;
+    },
+
+    save: function () {
+      if (!inMemoryState) {
+        inMemoryState = createSeedState();
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(inMemoryState));
+        persistentAvailable = true;
+      } catch (err) {
+        // Quota exceeded or disabled: keep working in memory
+        persistentAvailable = false;
+      }
+      return persistentAvailable;
+    },
+
+    isPersistent: function () {
+      return persistentAvailable;
+    },
+
+    resetToSeed: function () {
+      inMemoryState = createSeedState();
+      this.save();
+      return inMemoryState;
+    },
+
+    getCards: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      return deepClone(inMemoryState.cards);
+    },
+
+    getCardById: function (id) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var c = inMemoryState.cards[i];
+        if (c.id === id || c.jobNo === id) {
+          return deepClone(c);
+        }
+      }
+      return null;
+    },
+
+    findCardByVehicleNumber: function (input) {
+      if (!input || typeof input !== 'string') {
+        return null;
+      }
+      if (!inMemoryState) {
+        this.load();
+      }
+
+      var cleaned = normalizePlate(input);
+      var digitsOnly = input.replace(/\D/g, '');
+      var last4Input = digitsOnly.length >= 4 ? digitsOnly.slice(-4) : digitsOnly;
+
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        var cardCleaned = normalizePlate(card.vehicleNumber);
+        var cardDigits = card.vehicleNumber.replace(/\D/g, '');
+        var cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : cardDigits;
+
+        // Exact match ignoring whitespace/case
+        if (cardCleaned === cleaned && cleaned.length > 0) {
+          return deepClone(card);
+        }
+
+        // Match on last 4 digits
+        if (last4Input.length === 4 && cardLast4 === last4Input) {
+          return deepClone(card);
+        }
+      }
+
+      return null;
+    },
+
+    createCard: function (fields) {
+      if (!inMemoryState) {
+        this.load();
+      }
+
+      var nextNum = inMemoryState.nextJobNumber || 1;
+      var numStr = String(nextNum);
+      while (numStr.length < 3) {
+        numStr = '0' + numStr;
+      }
+      var jobNo = 'JC-' + numStr;
+      inMemoryState.nextJobNumber = nextNum + 1;
+
+      var nowIso = new Date().toISOString();
+      var newCard = {
+        id: 'card_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        jobNo: jobNo,
+        customerName: (fields && fields.customerName) || '',
+        vehicleModel: (fields && fields.vehicleModel) || '',
+        vehicleNumber: (fields && fields.vehicleNumber) || '',
+        status: (fields && fields.status) || 'काम चालू',
+        deliveryNote: (fields && fields.deliveryNote) || null,
+        items: Array.isArray(fields && fields.items) ? fields.items : [],
+        payment: (fields && fields.payment) || { status: 'due', paidAmount: 0 },
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+
+      inMemoryState.cards.push(newCard);
+      this.save();
+      return deepClone(newCard);
+    },
+
+    updateCard: function (id, patch) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        if (card.id === id || card.jobNo === id) {
+          if (patch && typeof patch === 'object') {
+            for (var key in patch) {
+              if (Object.prototype.hasOwnProperty.call(patch, key) && key !== 'id' && key !== 'jobNo' && key !== 'createdAt') {
+                card[key] = patch[key];
+              }
+            }
+            card.updatedAt = new Date().toISOString();
+          }
+          this.save();
+          return deepClone(card);
+        }
+      }
+      return null;
+    },
+
+    addItem: function (cardId, item) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        if (card.id === cardId || card.jobNo === cardId) {
+          var newItem = {
+            id: (item && item.id) || ('item_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+            name: (item && item.name) || '',
+            amount: typeof (item && item.amount) === 'number' ? item.amount : 0,
+            partKey: (item && item.partKey) || null,
+            badge: (item && item.badge) || null,
+            approval: (item && item.approval === 'pending') ? 'pending' : 'approved',
+            lowConfidence: Boolean(item && item.lowConfidence)
+          };
+          card.items.push(newItem);
+          card.updatedAt = new Date().toISOString();
+          this.save();
+          return deepClone(newItem);
+        }
+      }
+      return null;
+    },
+
+    updateItem: function (cardId, itemId, patch) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        if (card.id === cardId || card.jobNo === cardId) {
+          for (var j = 0; j < card.items.length; j++) {
+            var itm = card.items[j];
+            if (itm.id === itemId) {
+              if (patch && typeof patch === 'object') {
+                for (var key in patch) {
+                  if (Object.prototype.hasOwnProperty.call(patch, key) && key !== 'id') {
+                    itm[key] = patch[key];
+                  }
+                }
+              }
+              card.updatedAt = new Date().toISOString();
+              this.save();
+              return deepClone(itm);
+            }
+          }
+        }
+      }
+      return null;
+    },
+
+    removeItem: function (cardId, itemId) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        if (card.id === cardId || card.jobNo === cardId) {
+          var initialLen = card.items.length;
+          card.items = card.items.filter(function (it) {
+            return it.id !== itemId;
+          });
+          if (card.items.length !== initialLen) {
+            card.updatedAt = new Date().toISOString();
+            this.save();
+            return true;
+          }
+          return false;
+        }
+      }
+      return false;
+    },
+
+    setStatus: function (cardId, status) {
+      return this.updateCard(cardId, { status: status });
+    },
+
+    setPayment: function (cardId, payment) {
+      return this.updateCard(cardId, { payment: payment });
+    },
+
+    getHistoryForVehicle: function (vehicleNumber) {
+      if (!vehicleNumber) {
+        return [];
+      }
+      if (!inMemoryState) {
+        this.load();
+      }
+
+      var cleaned = normalizePlate(vehicleNumber);
+      var digitsOnly = vehicleNumber.replace(/\D/g, '');
+      var last4 = digitsOnly.length >= 4 ? digitsOnly.slice(-4) : digitsOnly;
+      var nowTime = Date.now();
+      var matches = [];
+
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var c = inMemoryState.cards[i];
+        var cClean = normalizePlate(c.vehicleNumber);
+        var cDigits = c.vehicleNumber.replace(/\D/g, '');
+        var cLast4 = cDigits.length >= 4 ? cDigits.slice(-4) : cDigits;
+
+        var matched = (cClean === cleaned && cleaned.length > 0) || (last4.length === 4 && cLast4 === last4);
+        if (matched) {
+          var cardCopy = deepClone(c);
+          var createdMs = new Date(c.createdAt).getTime();
+          cardCopy.daysAgo = Math.max(0, Math.floor((nowTime - createdMs) / (24 * 60 * 60 * 1000)));
+          matches.push(cardCopy);
+        }
+      }
+
+      // Newest first
+      matches.sort(function (a, b) {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+
+      return matches;
+    },
+
+    computeTotal: function (card) {
+      if (!card || !Array.isArray(card.items)) {
+        return 0;
+      }
+      var total = 0;
+      for (var i = 0; i < card.items.length; i++) {
+        var item = card.items[i];
+        if (item && item.approval === 'approved' && typeof item.amount === 'number') {
+          total += item.amount;
+        }
+      }
+      return total;
+    },
+
+    computeBadges: function (card) {
+      var badges = {
+        engine: false,
+        brakes: false,
+        clutch: false,
+        filters: false,
+        general: false
+      };
+
+      if (!card || !Array.isArray(card.items)) {
+        return badges;
+      }
+
+      for (var i = 0; i < card.items.length; i++) {
+        var item = card.items[i];
+        if (item && item.approval === 'approved' && item.badge) {
+          if (Object.prototype.hasOwnProperty.call(badges, item.badge)) {
+            badges[item.badge] = true;
+          }
+        }
+      }
+
+      return badges;
+    }
+  };
+
+  BoloCard.store = store;
+})();
