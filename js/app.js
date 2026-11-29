@@ -136,20 +136,37 @@
     vehicleRow.appendChild(plateSpan);
     cardEl.appendChild(vehicleRow);
 
-    // 3. Note Row (History visit note or Delivery note)
-    var noteText = '';
-    if (card.status === 'Delivered') {
-      var createdMs = new Date(card.createdAt).getTime();
-      var daysAgo = Math.max(0, Math.floor((Date.now() - createdMs) / (24 * 60 * 60 * 1000)));
-      noteText = 'पिछली विज़िट: ' + daysAgo + ' दिन पहले';
-    } else if (card.deliveryNote) {
-      noteText = 'डिलीवरी: ' + card.deliveryNote;
+    // 3. Derived Vehicle Memory Alert (older visits only, exclude self)
+    if (card.vehicleNumber && typeof card.vehicleNumber === 'string' && card.vehicleNumber.trim().length > 0) {
+      var cardCreatedMs = new Date(card.createdAt).getTime();
+      var historyList = store.getHistoryForVehicle(card.vehicleNumber);
+      var latestOlder = null;
+      for (var hIdx = 0; hIdx < historyList.length; hIdx++) {
+        var hist = historyList[hIdx];
+        if (!hist || hist.id === card.id || hist.jobNo === card.jobNo) {
+          continue;
+        }
+        var histCreatedMs = new Date(hist.createdAt).getTime();
+        if (Number.isFinite(cardCreatedMs) && Number.isFinite(histCreatedMs) && histCreatedMs < cardCreatedMs) {
+          latestOlder = hist;
+          break;
+        }
+      }
+      if (latestOlder) {
+        var prevEl = document.createElement('div');
+        prevEl.className = 'prev-visit';
+        prevEl.textContent = (latestOlder.daysAgo === 0)
+          ? 'पिछली विज़िट: आज'
+          : ('पिछली विज़िट: ' + latestOlder.daysAgo + ' दिन पहले');
+        cardEl.appendChild(prevEl);
+      }
     }
 
-    if (noteText) {
+    // 4. Note Row (Delivery note only)
+    if (card.deliveryNote) {
       var noteEl = document.createElement('div');
       noteEl.className = 'card-note-row';
-      noteEl.textContent = noteText;
+      noteEl.textContent = 'डिलीवरी: ' + card.deliveryNote;
       cardEl.appendChild(noteEl);
     }
 

@@ -532,3 +532,15 @@ body {
   text-decoration: line-through;
   color: var(--text-muted);
 }
+
+/* Derived Vehicle Memory alert */
+.prev-visit {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+  background-color: var(--bg-low-conf);
+  border-left: 3px solid var(--border-ink);
+  padding: 4px 8px;
+  margin-bottom: 10px;
+  overflow-wrap: break-word;
+}

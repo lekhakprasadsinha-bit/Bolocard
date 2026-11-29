@@ -943,6 +943,21 @@
 
     for (var f = 0; f < partItems.length; f++) {
       var finalItem = partItems[f];
+      var lowConfidence = false;
+
+      if (finalItem.amount === null) {
+        var rateVehicleType = (vehModelRes.vehicleType === '4W') ? '4W' : '2W';
+        var rateVal = dictHelper.getRate(finalItem.partKey, rateVehicleType);
+        if (rateVal === null || rateVal === undefined) {
+          var partDefForRate = dictHelper.getPart(finalItem.partKey);
+          rateVal = (partDefForRate && typeof partDefForRate.defaultRate === 'number') ? partDefForRate.defaultRate : null;
+        }
+        if (typeof rateVal === 'number' && Number.isFinite(rateVal)) {
+          finalItem.amount = rateVal;
+          lowConfidence = true;
+        }
+      }
+
       if (finalItem.amount !== null && typeof finalItem.amount === 'number') {
         total += finalItem.amount;
       }
@@ -957,6 +972,7 @@
         brand: finalItem.brand,
         amount: finalItem.amount,
         badge: finalItem.badge,
+        lowConfidence: lowConfidence,
         raw: finalItem.raw,
         start: finalItem.start,
         end: finalItem.end

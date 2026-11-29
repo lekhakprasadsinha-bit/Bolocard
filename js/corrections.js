@@ -544,7 +544,7 @@
       var newAmt = det.amount;
 
       // Update store
-      store.updateItem(card.id, targetItem.id, { amount: newAmt });
+      store.updateItem(card.id, targetItem.id, { amount: newAmt, lowConfidence: false });
       lastTouchedByCardId[card.id] = targetItem.id;
       lastTouchedByCardId[card.jobNo] = targetItem.id;
 

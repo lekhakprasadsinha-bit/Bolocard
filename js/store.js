@@ -40,7 +40,7 @@
               id: 'item_jc1_1',
               name: 'इंजन ऑयल Castrol',
               amount: 420,
-              partKey: 'engine_oil_castrol',
+              partKey: 'engine_oil',
               badge: 'engine',
               approval: 'approved',
               lowConfidence: false
