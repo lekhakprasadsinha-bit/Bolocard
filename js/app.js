@@ -8,6 +8,8 @@
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var activeCardId = null;
+  var originalSpeakBtnText = '';
 
   window.BoloCard = window.BoloCard || {};
 
@@ -407,6 +409,14 @@
         return null;
       }
 
+      if (res.ok) {
+        if (res.card && res.card.id) {
+          activeCardId = res.card.id;
+        } else if (res.cardId) {
+          activeCardId = res.cardId;
+        }
+      }
+
       if (res.intent === 'CORRECTION' && res.segments && BoloCard.corrections) {
         var tBox = document.getElementById('transcript-box');
         if (tBox) {
@@ -423,10 +433,35 @@
 
       if (res.intent === 'VOICE_GALLA' && res.ok && res.summary) {
         renderVoiceGallaPanel(res.summary, res.spokenText);
+        if (res.spokenText && BoloCard.speech && typeof BoloCard.speech.speak === 'function') {
+          var ttsRes = BoloCard.speech.speak(res.spokenText);
+          if (ttsRes && !ttsRes.ok && ttsRes.message) {
+            var micStatusEl = document.getElementById('mic-status');
+            if (micStatusEl) {
+              micStatusEl.textContent = ttsRes.message;
+            }
+          }
+        }
       }
 
       renderFeedback(res.message || '', !res.ok);
       this.renderAll();
+      return res;
+    },
+
+    submitText: function (rawText, shouldClearInput) {
+      var trimmed = (typeof rawText === 'string') ? rawText.trim() : '';
+      if (trimmed.length === 0) {
+        renderFeedback('पहले कुछ लिखिए।', true);
+        return null;
+      }
+      var res = this.handleTranscript(trimmed, { activeCardId: activeCardId });
+      if (shouldClearInput) {
+        var inputEl = document.getElementById('text-input');
+        if (inputEl) {
+          inputEl.value = '';
+        }
+      }
       return res;
     },
 
@@ -435,6 +470,70 @@
         BoloCard.store.load();
       }
       this.renderAll();
+
+      var textInput = document.getElementById('text-input');
+      var sendBtn = document.getElementById('send-btn');
+      var speakBtn = document.getElementById('speak-btn');
+      var micStatus = document.getElementById('mic-status');
+      var transcriptBox = document.getElementById('transcript-box');
+
+      if (speakBtn && !originalSpeakBtnText) {
+        originalSpeakBtnText = speakBtn.textContent;
+      }
+
+      if (sendBtn && textInput) {
+        sendBtn.addEventListener('click', function () {
+          app.submitText(textInput.value, true);
+        });
+        textInput.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            app.submitText(textInput.value, true);
+          }
+        });
+      }
+
+      if (speakBtn && BoloCard.speech) {
+        speakBtn.addEventListener('click', function () {
+          if (BoloCard.speech.isListening()) {
+            BoloCard.speech.stopListening();
+            return;
+          }
+          BoloCard.speech.startListening({
+            onStart: function (msg) {
+              if (micStatus) {
+                micStatus.textContent = msg || 'सुन रहा हूँ... बोलिए';
+              }
+              speakBtn.classList.add('is-listening');
+              speakBtn.textContent = msg || 'सुन रहा हूँ... बोलिए';
+            },
+            onInterim: function (interimText) {
+              if (transcriptBox) {
+                var sp = document.createElement('span');
+                sp.textContent = interimText;
+                transcriptBox.replaceChildren(sp);
+              }
+            },
+            onFinal: function (finalText) {
+              if (micStatus) {
+                micStatus.textContent = '';
+              }
+              app.submitText(finalText, false);
+            },
+            onError: function (errMsg) {
+              if (micStatus) {
+                micStatus.textContent = errMsg;
+              }
+            },
+            onEnd: function () {
+              speakBtn.classList.remove('is-listening');
+              if (originalSpeakBtnText) {
+                speakBtn.textContent = originalSpeakBtnText;
+              }
+            }
+          });
+        });
+      }
     }
   };
 
