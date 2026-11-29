@@ -587,6 +587,31 @@
       return res;
     },
 
+    setTranscriptText: function (text) {
+      var tBox = document.getElementById('transcript-box');
+      if (!tBox) {
+        return;
+      }
+      var sp = document.createElement('span');
+      sp.textContent = (typeof text === 'string') ? text : '';
+      tBox.replaceChildren(sp);
+    },
+
+    resetSession: function () {
+      activeCardId = null;
+      closeSlipPanel();
+      var gallaPanel = document.getElementById('voice-galla-panel');
+      if (gallaPanel) {
+        gallaPanel.replaceChildren();
+        gallaPanel.hidden = true;
+      }
+      renderFeedback('', false);
+      var micEl = document.getElementById('mic-status');
+      if (micEl) {
+        micEl.textContent = '';
+      }
+    },
+
     submitText: function (rawText, shouldClearInput) {
       var trimmed = (typeof rawText === 'string') ? rawText.trim() : '';
       if (trimmed.length === 0) {
@@ -612,11 +637,18 @@
       var textInput = document.getElementById('text-input');
       var sendBtn = document.getElementById('send-btn');
       var speakBtn = document.getElementById('speak-btn');
+      var demoBtn = document.getElementById('demo-btn');
       var micStatus = document.getElementById('mic-status');
       var transcriptBox = document.getElementById('transcript-box');
 
       if (speakBtn && !originalSpeakBtnText) {
         originalSpeakBtnText = speakBtn.textContent;
+      }
+
+      if (demoBtn && BoloCard.demo && typeof BoloCard.demo.run === 'function') {
+        demoBtn.addEventListener('click', function () {
+          BoloCard.demo.run();
+        });
       }
 
       if (sendBtn && textInput) {

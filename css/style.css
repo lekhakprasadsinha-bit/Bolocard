@@ -865,3 +865,21 @@ body {
 .btn-close-slip {
   background-color: var(--badge-off-bg);
 }
+
+/* Demo Mode Status & Running State */
+.demo-status {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  min-height: 1.2em;
+  overflow-wrap: break-word;
+}
+
+.btn-demo.is-running,
+.btn-demo:disabled {
+  background-color: var(--bg-low-conf);
+  color: var(--text-main);
+  border: 2px solid var(--border-ink);
+  cursor: not-allowed;
+}
