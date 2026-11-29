@@ -7,7 +7,7 @@
   --bg-card: #ffffff;
   --text-main: #111111;
   --text-muted: #4a4a4a;
-  --text-placeholder: #767676;
+  --text-placeholder: #595959;
   --border-ink: #1a1a1a;
   --border-light: #cccccc;
   --divider-dots: #666666;
@@ -18,7 +18,7 @@
   --tagline-color: #9a2e08;
 
   /* Status Colors */
-  --status-working: #b83c0d;
+  --status-working: #9a2e08;
   --status-ready: #1b7340;
   --status-delivered: #555555;
   --pay-paid: #1b7340;
@@ -78,26 +78,26 @@ body {
 .site-header {
   background-color: var(--bg-card);
   border: 2px solid var(--border-ink);
-  padding: 12px 14px;
-  margin-bottom: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
 }
 
 .header-meta {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px dashed var(--border-light);
 }
 
 .shop-name {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--text-main);
   letter-spacing: -0.01em;
@@ -110,10 +110,10 @@ body {
   color: var(--status-ready);
   background-color: var(--bg-offline);
   border: 1.5px solid var(--status-ready);
-  border-radius: 3px;
-  padding: 2px 6px;
+  border-radius: 0;
+  padding: 3px 8px;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
@@ -124,23 +124,23 @@ body {
 }
 
 .brand-title {
-  font-size: 1.65rem;
+  font-size: 1.75rem;
   font-weight: 900;
   letter-spacing: -0.02em;
   color: var(--text-main);
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .brand-tagline {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--tagline-color);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 /* 2. DEMO BUTTON SECTION */
 .demo-section {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .btn {
@@ -155,20 +155,33 @@ body {
   border: 2px solid var(--border-ink);
 }
 
+.btn:focus-visible,
+.text-input:focus-visible,
+.btn-approve:focus-visible,
+.btn-wa-approve:focus-visible,
+.btn-slip-action:focus-visible {
+  outline: 3px solid var(--border-ink);
+  outline-offset: 2px;
+}
+
 .btn-demo {
   width: 100%;
   min-height: var(--tap-target-min);
   background-color: var(--bg-card);
   color: var(--text-main);
-  font-size: 0.92rem;
-  padding: 10px 8px;
+  font-size: 0.94rem;
+  padding: 10px 12px;
   box-shadow: 2px 2px 0 var(--border-ink);
-  transition: transform 0.05s ease;
+  transition: transform 0.05s ease, background-color 0.1s ease;
   white-space: normal;
   line-height: 1.25;
 }
 
-.btn-demo:active {
+.btn-demo:hover:not(:disabled) {
+  background-color: var(--bg-page);
+}
+
+.btn-demo:active:not(:disabled) {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0 var(--border-ink);
 }
@@ -177,7 +190,7 @@ body {
 .transcript-section {
   background-color: var(--bg-card);
   border: 2px solid var(--border-ink);
-  padding: 10px 12px;
+  padding: 12px 14px;
   margin-bottom: 12px;
 }
 
@@ -211,14 +224,14 @@ body {
 .card-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .card {
   background-color: var(--bg-card);
   border: 2px solid var(--border-ink);
   box-shadow: 3px 3px 0 var(--border-ink);
-  padding: 12px;
+  padding: 14px;
 }
 
 /* Card Header */
@@ -407,7 +420,9 @@ body {
 .item-dots {
   flex-grow: 1;
   border-bottom: 2px dotted var(--divider-dots);
-  margin: 0 4px;
+  margin: 0 4px 5px 4px;
+  align-self: flex-end;
+  height: 0;
   min-width: 10px;
 }
 
@@ -473,8 +488,13 @@ body {
   transition: transform 0.05s ease;
 }
 
+.btn-slip:hover {
+  background-color: #eceae4;
+}
+
 .btn-slip:active {
   background-color: #e5e3dc;
+  transform: translateY(1px);
 }
 
 /* 7. BOTTOM FIXED SPEAK BUTTON */
@@ -529,8 +549,8 @@ body {
     min-height: 52px;
   }
   .badge svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
   }
   .btn-demo {
     font-size: 1rem;
@@ -658,6 +678,7 @@ body {
 .btn-approve,
 .btn-wa-approve {
   min-height: 44px;
+  min-width: 44px;
   padding: 8px 14px;
   font-size: 0.9rem;
   font-weight: 800;
@@ -667,6 +688,12 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.05s ease, background-color 0.1s ease;
+}
+
+.btn-approve:active,
+.btn-wa-approve:active {
+  transform: translateY(1px);
 }
 
 .btn-approve {
@@ -681,18 +708,21 @@ body {
 
 /* Typed Input Row, Mic Status & Listening State */
 .mic-status {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-main);
-  min-height: 1.2em;
   overflow-wrap: break-word;
+}
+
+.mic-status:empty {
+  display: none;
 }
 
 .typed-input-row {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
   align-items: stretch;
 }
 
@@ -706,18 +736,29 @@ body {
   color: var(--text-main);
   background-color: var(--bg-card);
   border: 2px solid var(--border-ink);
+  border-radius: 0;
+}
+
+.text-input::placeholder {
+  color: var(--text-placeholder);
+  opacity: 1;
 }
 
 .btn-send {
   min-height: 48px;
-  min-width: 84px;
-  padding: 10px 16px;
+  min-width: 76px;
+  padding: 10px 14px;
   font-size: 1rem;
   font-weight: 800;
   background-color: var(--badge-on-bg);
   color: var(--badge-on-text);
   border: 2px solid var(--border-ink);
   cursor: pointer;
+  transition: transform 0.05s ease;
+}
+
+.btn-send:active {
+  transform: translateY(1px);
 }
 
 .btn-speak.is-listening {
@@ -843,6 +884,7 @@ body {
 
 .btn-slip-action {
   min-height: 44px;
+  min-width: 44px;
   padding: 8px 14px;
   font-size: 0.92rem;
   font-weight: 800;
@@ -854,6 +896,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.05s ease;
+}
+
+.btn-slip-action:active {
+  transform: translateY(1px);
 }
 
 .btn-pay-toggle {
@@ -879,12 +926,15 @@ body {
 
 /* Demo Mode Status & Running State */
 .demo-status {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-main);
-  min-height: 1.2em;
   overflow-wrap: break-word;
+}
+
+.demo-status:empty {
+  display: none;
 }
 
 .btn-demo.is-running,
