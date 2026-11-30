@@ -25,7 +25,9 @@
 
   var activeRec = null;
   var listening = false;
+  var listeningEnabled = false;
   var safetyTimer = null;
+  var restartTimer = null;
 
   function getRecognitionCtor() {
     if (!root) {
@@ -73,6 +75,13 @@
     if (safetyTimer !== null) {
       clearTimeout(safetyTimer);
       safetyTimer = null;
+    }
+  }
+
+  function clearRestartTimer() {
+    if (restartTimer !== null) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
     }
   }
 
@@ -142,15 +151,18 @@
   }
 
   function stopListening() {
+    listeningEnabled = false;
     clearSafetyTimer();
+    clearRestartTimer();
     if (!listening || !activeRec) {
       listening = false;
       activeRec = null;
       return;
     }
+    var recToStop = activeRec;
     try {
-      if (typeof activeRec.stop === 'function') {
-        activeRec.stop();
+      if (typeof recToStop.stop === 'function') {
+        recToStop.stop();
       }
     } catch (e) {
       listening = false;
@@ -160,8 +172,9 @@
 
   function startListening(handlers) {
     var cb = (handlers && typeof handlers === 'object') ? handlers : {};
+    var manualMode = Boolean(cb.manual);
 
-    if (listening) {
+    if (listening || listeningEnabled) {
       return { ok: false, reason: 'already_listening' };
     }
 
@@ -176,23 +189,32 @@
     }
 
     listening = true;
+    listeningEnabled = manualMode;
     var initialLang = (cb && typeof cb.lang === 'string' && cb.lang.trim()) ? cb.lang.trim() : 'hi-IN';
     var triedFallbackLang = false;
     var finalSent = false;
     var lastInterim = '';
     var startNotified = false;
     var endedNotified = false;
+    var consecutiveNetworkErrors = 0;
 
     clearSafetyTimer();
-    safetyTimer = setTimeout(function () {
-      stopListening();
-    }, 15000);
+    clearRestartTimer();
+    if (!manualMode) {
+      safetyTimer = setTimeout(function () {
+        stopListening();
+      }, 15000);
+    }
 
     function flushInterimAsFinal() {
-      if (!finalSent && lastInterim && lastInterim.trim().length > 0) {
-        finalSent = true;
+      if (lastInterim && lastInterim.trim().length > 0 && (!finalSent || manualMode)) {
+        var toSend = lastInterim.trim();
+        lastInterim = '';
+        if (!manualMode) {
+          finalSent = true;
+        }
         if (typeof cb.onFinal === 'function') {
-          cb.onFinal(lastInterim.trim());
+          cb.onFinal(toSend);
         }
         return true;
       }
@@ -200,7 +222,9 @@
     }
 
     function finishSession() {
+      listeningEnabled = false;
       clearSafetyTimer();
+      clearRestartTimer();
       flushInterimAsFinal();
       listening = false;
       activeRec = null;
@@ -213,12 +237,19 @@
     }
 
     function launchRecognition(langCode) {
+      if (manualMode && !listeningEnabled) {
+        finishSession();
+        return;
+      }
       var rec = new RecCtor();
       activeRec = rec;
       rec.lang = langCode;
       rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 1;
+
+      var sessionFinalSent = false;
+      var lastFinalIdx = -1;
 
       rec.onstart = function () {
         if (!startNotified) {
@@ -245,14 +276,18 @@
           }
           var transcript = (typeof res[0].transcript === 'string') ? res[0].transcript : '';
           if (res.isFinal) {
+            if (i <= lastFinalIdx) {
+              continue;
+            }
             hasFinal = true;
+            lastFinalIdx = i;
             finalTxt += transcript;
           } else {
             interim += transcript;
           }
         }
 
-        if (interim && !finalSent) {
+        if (interim && (manualMode || !finalSent)) {
           if (interim.trim().length > 0) {
             lastInterim = interim;
           }
@@ -261,18 +296,27 @@
           }
         }
 
-        if (hasFinal && !finalSent) {
-          finalSent = true;
+        if (hasFinal && (manualMode || !finalSent)) {
+          sessionFinalSent = true;
+          consecutiveNetworkErrors = 0;
+          if (!manualMode) {
+            finalSent = true;
+          }
           if (finalTxt.trim().length === 0) {
             if (lastInterim.trim().length > 0) {
+              var promoted = lastInterim.trim();
+              lastInterim = '';
               if (typeof cb.onFinal === 'function') {
-                cb.onFinal(lastInterim.trim());
+                cb.onFinal(promoted);
               }
-            } else if (typeof cb.onError === 'function') {
+            } else if (!manualMode && typeof cb.onError === 'function') {
               cb.onError(messageForError('no-speech'));
             }
-          } else if (typeof cb.onFinal === 'function') {
-            cb.onFinal(finalTxt);
+          } else {
+            lastInterim = '';
+            if (typeof cb.onFinal === 'function') {
+              cb.onFinal(finalTxt);
+            }
           }
         }
       };
@@ -285,18 +329,55 @@
           launchRecognition(nextLang);
           return;
         }
-        // Never overwrite already-captured speech with a trailing network/no-speech error
-        if (finalSent || flushInterimAsFinal()) {
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'language-not-supported') {
+          listeningEnabled = false;
+          clearRestartTimer();
+          var fatalMsg = messageForError(code);
+          if (fatalMsg && typeof cb.onError === 'function') {
+            cb.onError(fatalMsg);
+          }
+          finishSession();
           return;
+        }
+        // Never overwrite already-captured speech with a trailing network/no-speech error
+        if (sessionFinalSent || finalSent || flushInterimAsFinal()) {
+          return;
+        }
+        if (manualMode && (code === 'no-speech' || code === 'aborted')) {
+          return;
+        }
+        if (code === 'network') {
+          consecutiveNetworkErrors += 1;
+          if (manualMode && consecutiveNetworkErrors < 2) {
+            return;
+          }
+          listeningEnabled = false;
+          clearRestartTimer();
         }
         var errMsg = messageForError(code);
         if (errMsg && typeof cb.onError === 'function') {
           cb.onError(errMsg);
         }
+        if (manualMode && !listeningEnabled) {
+          finishSession();
+        }
       };
 
       rec.onend = function () {
         if (activeRec !== rec) {
+          return;
+        }
+        if (manualMode && listeningEnabled) {
+          flushInterimAsFinal();
+          clearRestartTimer();
+          restartTimer = setTimeout(function () {
+            restartTimer = null;
+            if (listeningEnabled) {
+              launchRecognition(langCode);
+            } else {
+              finishSession();
+            }
+          }, 150);
           return;
         }
         finishSession();
@@ -311,7 +392,8 @@
           }
         }
       } catch (e) {
-        if (!finalSent && !flushInterimAsFinal() && typeof cb.onError === 'function') {
+        listeningEnabled = false;
+        if (!sessionFinalSent && !finalSent && !flushInterimAsFinal() && typeof cb.onError === 'function') {
           cb.onError(MSG_UNKNOWN_ERROR);
         }
         finishSession();
@@ -322,9 +404,14 @@
     return { ok: true, message: MSG_LISTENING };
   }
 
+  function isListeningEnabled() {
+    return listeningEnabled;
+  }
+
   var speech = {
     isSupported: isSupported,
     isListening: isListening,
+    isListeningEnabled: isListeningEnabled,
     startListening: startListening,
     stopListening: stopListening,
     speak: speak,

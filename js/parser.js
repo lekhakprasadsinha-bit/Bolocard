@@ -533,7 +533,9 @@
     'karo', 'kiya', 'chuka', 'do', 'diya', 'diye', 'de', 'mila', 'jama', 'kaat', 'minus',
     'clear', 'hatao', 'jodo', 'banao', 'update', 'ready', 'taiyar', 'deliver', 'delivered',
     'nahi', 'sorry', 'please', 'advance', 'pay', 'paid', 'gaadi', 'gadi', 'bike', 'car',
-    'scooty', 'scooter', 'vehicle', 'service', 'oil', 'change', 'repair', 'charge', 'work'
+    'scooty', 'scooter', 'vehicle', 'service', 'oil', 'change', 'repair', 'charge', 'work',
+    'cash', 'कैश', 'online', 'ऑनलाइन', 'upi', 'me', 'मुझे', 'mujhe', 'from', 'से', 'se',
+    'gave', 'received', 'receive', 'रिसीव', 'gaya', 'gaye', 'gayi', 'गया', 'गए', 'गई', 'ho', 'हो'
   ];
 
   function isNonNameToken(cand, text, tokens, idx, dictHelper, maskedSpans, normFn) {
@@ -649,10 +651,11 @@
       }
     }
 
-    // 3. Natural customer subject before ne/ka/ki/ke/paid/number (e.g. "Rohit ne 300...", "Ye Rohit ka payment hai", "Rohit 300 pay kar chuka hai")
+    // 3. Natural customer subject before ne/se/ka/ki/ke/paid/gave/number (e.g. "Rohit ne 300...", "Raju se 600...", "Raju gave me 600")
     var subjectMarkers = {
-      'ने': true, 'का': true, 'की': true, 'के': true, 'को': true,
-      'ne': true, 'ka': true, 'ki': true, 'ke': true, 'ko': true, 'paid': true
+      'ने': true, 'से': true, 'का': true, 'की': true, 'के': true, 'को': true,
+      'ne': true, 'se': true, 'ka': true, 'ki': true, 'ke': true, 'ko': true,
+      'paid': true, 'gave': true
     };
     var yeMarkers = { 'ये': true, 'यह': true, 'ye': true, 'yeh': true };
     var scanStart = (tokens.length > 1 && yeMarkers[tokens[0].norm]) ? 1 : 0;
@@ -661,7 +664,7 @@
       var firstCand = tokens[scanStart];
       var secondTok = tokens[scanStart + 1];
       var secondIsMarker = Boolean(subjectMarkers[secondTok.norm]);
-      var secondIsAmountWithPay = /^[0-9]+$/.test(secondTok.raw) && /\b(pay|paid|diye|diya|baaki|baki|pending)\b/i.test(text);
+      var secondIsAmountWithPay = /^[0-9]+$/.test(secondTok.raw) && /\b(pay|paid|diye|diya|baaki|baki|pending|mil|cash|online)\b/i.test(text);
 
       if (!isNonNameToken(firstCand, text, tokens, scanStart, dictHelper, maskedSpans, normFn) &&
           (secondIsMarker || secondIsAmountWithPay)) {
@@ -682,6 +685,20 @@
           result.start = c1.start;
           result.end = c2.end;
           result.tokenSpans = [{ start: c1.start, end: c1.end }, { start: c2.start, end: c2.end }];
+          return result;
+        }
+      }
+    }
+
+    // 4. English "from <Name>" pattern (e.g. "Received 600 from Raju.")
+    for (var fIdx = 0; fIdx < tokens.length - 1; fIdx++) {
+      if (tokens[fIdx].norm === 'from') {
+        var fromCand = tokens[fIdx + 1];
+        if (!isNonNameToken(fromCand, text, tokens, fIdx + 1, dictHelper, maskedSpans, normFn)) {
+          result.customerName = fromCand.raw.trim();
+          result.start = fromCand.start;
+          result.end = fromCand.end;
+          result.tokenSpans = [{ start: fromCand.start, end: fromCand.end }];
           return result;
         }
       }

@@ -43,7 +43,7 @@
       mic_ready: 'MIC READY',
       mic_listening: 'सुन रहा हूँ... बोलिए',
       btn_speak: 'बोलकर लिखें',
-      btn_listening: 'सुन रहा हूँ... बोलिए',
+      btn_listening: 'सुन रहा हूँ... (सुनना बंद करें)',
       transcript_header: 'सुनाई दिया (Live Text)',
       btn_clear: 'साफ़ करें',
       transcript_placeholder: 'यहाँ आपकी बोली हुई बात दिखेगी...',
@@ -137,7 +137,7 @@
       mic_ready: 'MIC READY',
       mic_listening: 'Listening... Speak Now',
       btn_speak: 'Tap to Speak',
-      btn_listening: 'Listening... Tap to Stop',
+      btn_listening: 'Listening... (Stop Listening)',
       transcript_header: 'Live Recognized Text',
       btn_clear: 'Clear',
       transcript_placeholder: 'Your spoken workshop commands will appear here...',
@@ -1682,19 +1682,20 @@
           }
           var speechCapturedInSession = false;
           BoloCard.speech.startListening({
+            manual: true,
             lang: (currentLang === 'en') ? 'en-IN' : 'hi-IN',
-            onStart: function (msg) {
+            onStart: function () {
               speechCapturedInSession = false;
-              var listenMsg = msg || t('mic_listening');
+              var listenLabel = t('btn_listening');
               if (micStatus) {
-                micStatus.textContent = listenMsg;
+                micStatus.textContent = t('mic_listening');
               }
               if (micBadge) {
                 micBadge.textContent = 'LIVE STT';
                 micBadge.classList.add('is-live');
               }
               speakBtn.classList.add('is-listening');
-              speakBtn.textContent = listenMsg;
+              speakBtn.textContent = listenLabel;
               syncDockButtonStates();
             },
             onInterim: function (interimText) {

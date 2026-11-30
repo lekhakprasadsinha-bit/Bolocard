@@ -83,16 +83,18 @@
   ];
 
   var PAYMENT_CUES = [
-    'दिया', 'दिए', 'दिऐ', 'दीया', 'दे दिए', 'दे दिया', 'diya', 'diye', 'de diye', 'de diya',
-    'paid', 'pay kar chuka', 'pay kiya', 'payment kar chuka', 'payment kar diya', 'pay',
-    'मिला', 'मिले', 'mila', 'mile', 'जमा', 'jama', 'received',
+    'दिया', 'दिए', 'दिऐ', 'दीया', 'दे दिए', 'दे दिया', 'दिए गए', 'diya', 'diye', 'de diye', 'de diya',
+    'paid', 'pay kar chuka', 'pay kiya', 'payment kar chuka', 'payment kar diya', 'pay', 'gave',
+    'मिला', 'मिले', 'मिल गए', 'मिल गया', 'mila', 'mile', 'mil gaye', 'mil gaya',
+    'जमा', 'jama', 'received', 'receive ho gayi', 'receive ho gaya', 'रिसीव हो गई', 'रिसीव हो गया',
     'भरा', 'bhara', 'भेजा', 'bheja', 'advance', 'एडवांस',
     'काट दो', 'kaat do', 'माइनस', 'minus', 'कम कर दो', 'kam kar do',
     'clear kar do', 'क्लियर कर do', 'क्लियर कर दो', 'सेटल', 'settle', 'payment update'
   ];
 
   var PENDING_CREATE_CUES = [
-    'बाकी है', 'baaki hai', 'baki hai', 'pending hai', 'उधार है', 'udhar hai',
+    'बाकी है', 'बाकी हैं', 'baaki hai', 'baaki hain', 'baki hai', 'baki hain',
+    'pending hai', 'pending hain', 'उधार है', 'उधार हैं', 'udhar hai',
     'credit hai', 'job card banao', 'जॉब कार्ड बनाओ', 'कार्ड बनाओ', 'card banao'
   ];
 
