@@ -23,7 +23,8 @@
     return {
       version: 1,
       shop: {
-        name: 'विश्वकर्मा ऑटो वर्क्स, रायपुर'
+        name: 'विश्वकर्मा ऑटो वर्क्स, रायपुर',
+        city: 'रायपुर, छत्तीसगढ़'
       },
       nextJobNumber: 3,
       cards: [
@@ -400,6 +401,35 @@
         inMemoryState.shop = { name: cleaned };
       } else {
         inMemoryState.shop.name = cleaned;
+      }
+      this.save();
+      return cleaned;
+    },
+
+    getShopCity: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      if (inMemoryState && inMemoryState.shop && typeof inMemoryState.shop.city === 'string' && inMemoryState.shop.city.trim()) {
+        return inMemoryState.shop.city.trim();
+      }
+      return 'रायपुर, छत्तीसगढ़';
+    },
+
+    setShopCity: function (city) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      var cleaned = (typeof city === 'string' && city.trim().length > 0)
+        ? city.trim().slice(0, 100)
+        : 'रायपुर, छत्तीसगढ़';
+      if (!inMemoryState.shop || typeof inMemoryState.shop !== 'object') {
+        inMemoryState.shop = {
+          name: 'विश्वकर्मा ऑटो वर्क्स, रायपुर',
+          city: cleaned
+        };
+      } else {
+        inMemoryState.shop.city = cleaned;
       }
       this.save();
       return cleaned;

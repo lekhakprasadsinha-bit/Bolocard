@@ -13,6 +13,9 @@
   var activeCardId = null;
   var activeSlipCardId = null;
   var currentLang = 'hi';
+  var activePage = 'home';
+  var activeRateCat = 'all';
+  var activeGallaFilter = 'all';
 
   var RATE_CARD_KEYS = [
     { key: 'engine_oil', en: 'Engine Oil', sub: '20W40' },
@@ -27,7 +30,7 @@
     hi: {
       brand_tagline: 'बोलो, जॉब-कार्ड तैयार',
       badge_offline_text: 'OFFLINE READY',
-      btn_demo: '▶ Try Live Demo (No Mic Needed)',
+      btn_demo: '▶ Live Demo',
       menu_heading: 'गैराज टूल्स व जानकारी',
       menu_reset: 'डेमो डेटा रीसेट करें',
       menu_clear: 'सारे कार्ड साफ़ करें',
@@ -116,12 +119,54 @@
       status_opt_ready: 'Ready for Pickup',
       status_opt_delivered: 'Delivered',
       vehicles_unit: ' वाहन',
-      cards_badge_unit: ' CARDS'
+      cards_badge_unit: ' CARDS',
+      nav_home: 'होम / जॉब-कार्ड',
+      nav_rates: 'दुकान रेट-कार्ड',
+      nav_slip: 'पर्ची / बिल',
+      nav_galla: 'गल्ला / हिसाब',
+      nav_settings: 'सेटिंग्स व मदद',
+      mob_home: 'होम',
+      mob_rates: 'रेट-कार्ड',
+      mob_galla: 'गल्ला हिसाब',
+      mob_settings: 'सेटिंग्स',
+      mic_cta_sub: 'साफ आवाज में बोलें — गाड़ी नंबर, पार्ट और कारीगरी की लागत',
+      kpi_paid_short: 'मिला:',
+      kpi_due_sub: 'बकाया वसूली',
+      rates_page_title: 'दुकान रेट-कार्ड मैनेजर (Rate Card & Parts)',
+      rates_page_sub: 'सभी मानक दरें — टैप करके सीधे सक्रिय जॉब-कार्ड में जोड़ें या रेट संपादित करें',
+      rates_total_lbl: 'कुल आइटम्स',
+      cat_all: 'सभी',
+      cat_engine: 'इंजन व ऑयल',
+      cat_brakes: 'ब्रेक्स',
+      cat_clutch: 'क्लच व चेन',
+      cat_filters: 'फिल्टर',
+      cat_general: 'जनरल सर्विस',
+      custom_rate_heading: 'नया आइटम जोड़ें',
+      custom_name_lbl: 'पार्ट / सर्विस का नाम *',
+      custom_cat_lbl: 'श्रेणी चुनें',
+      custom_price_lbl: 'कीमत (₹) *',
+      btn_save_custom_rate: 'रेट-कार्ड में सेव करें',
+      btn_back_cards: '← वापस जॉब-कार्ड पर',
+      galla_page_title: 'आज का गल्ला व दैनिक हिसाब',
+      galla_page_sub: 'सभी जॉब-कार्ड, भुगतान इतिहास और बाकी उधारी विवरण',
+      gf_all: 'सभी',
+      gf_working: 'काम चालू',
+      gf_ready: 'तैयार',
+      gf_paid: 'भुगतान पूर्ण',
+      gf_due: 'उधारी / बाकी',
+      settings_title: 'दुकान जानकारी व बिल हैडर',
+      workshop_city_label: 'शहर / पता',
+      settings_lang_lbl: 'भाषा प्राथमिकता (Language)',
+      slip_preview_lbl: 'थर्मल पर्ची प्रीव्यू (SLIP HEADER)',
+      btn_save_settings: 'दुकान प्रोफाइल सेव करें',
+      data_utils_title: 'गैराज डेटा यूटिलिटी',
+      guide_ex4_title: '4. गल्ला व हिसाब पूछना:',
+      guide_ex4_text: '"आज का हिसाब बताओ"'
     },
     en: {
       brand_tagline: 'Speak & Job-Card is Ready',
       badge_offline_text: 'OFFLINE READY',
-      btn_demo: '▶ Try Live Demo (No Mic Needed)',
+      btn_demo: '▶ Live Demo',
       menu_heading: 'Workshop Tools & Info',
       menu_reset: 'Load / Reset Demo Data',
       menu_clear: 'Clear All Cards',
@@ -210,7 +255,49 @@
       status_opt_ready: 'Ready for Pickup',
       status_opt_delivered: 'Delivered',
       vehicles_unit: ' Vehicles',
-      cards_badge_unit: ' CARDS'
+      cards_badge_unit: ' CARDS',
+      nav_home: 'Home / Job Cards',
+      nav_rates: 'Shop Rate-Card',
+      nav_slip: 'Estimate Slip',
+      nav_galla: 'Daily Galla',
+      nav_settings: 'Settings & Help',
+      mob_home: 'Home',
+      mob_rates: 'Rates',
+      mob_galla: 'Galla',
+      mob_settings: 'Settings',
+      mic_cta_sub: 'Speak clearly — vehicle number, parts and labour charge',
+      kpi_paid_short: 'Paid:',
+      kpi_due_sub: 'Pending Recovery',
+      rates_page_title: 'Shop Rate-Card Manager (Rate Card & Parts)',
+      rates_page_sub: 'All standard rates — tap to add directly to active job card or edit price',
+      rates_total_lbl: 'Total Items',
+      cat_all: 'All',
+      cat_engine: 'Engine & Oil',
+      cat_brakes: 'Brakes',
+      cat_clutch: 'Clutch & Chain',
+      cat_filters: 'Filters',
+      cat_general: 'General Service',
+      custom_rate_heading: 'Add Custom Item',
+      custom_name_lbl: 'Part / Service Name *',
+      custom_cat_lbl: 'Select Category',
+      custom_price_lbl: 'Price (₹) *',
+      btn_save_custom_rate: 'Save to Rate Card',
+      btn_back_cards: '← Back to Job Cards',
+      galla_page_title: 'Today Galla & Daily Ledger',
+      galla_page_sub: 'All job cards, payment history and pending dues summary',
+      gf_all: 'All',
+      gf_working: 'Working',
+      gf_ready: 'Ready',
+      gf_paid: 'Fully Paid',
+      gf_due: 'Due / Udhaari',
+      settings_title: 'Workshop Info & Bill Header',
+      workshop_city_label: 'City / Address',
+      settings_lang_lbl: 'Language Preference',
+      slip_preview_lbl: 'THERMAL SLIP PREVIEW (SLIP HEADER)',
+      btn_save_settings: 'Save Shop Profile',
+      data_utils_title: 'Garage Data Utilities',
+      guide_ex4_title: '4. Ask Daily Galla:',
+      guide_ex4_text: '"आज का हिसाब बताओ"'
     }
   };
 
@@ -341,9 +428,24 @@
       return;
     }
 
+    var shopName = (typeof store.getShopName === 'function') ? store.getShopName() : 'विश्वकर्मा ऑटो वर्क्स, रायपुर';
+    var shopCity = (typeof store.getShopCity === 'function') ? store.getShopCity() : 'रायपुर, छत्तीसगढ़';
+
     var shopEl = document.getElementById('shop-name-display');
-    if (shopEl && typeof store.getShopName === 'function') {
-      shopEl.textContent = store.getShopName();
+    if (shopEl) {
+      shopEl.textContent = shopName;
+    }
+    var shopMobEl = document.getElementById('shop-name-mobile');
+    if (shopMobEl) {
+      shopMobEl.textContent = shopName;
+    }
+    var footerShopEl = document.getElementById('footer-shop-name');
+    if (footerShopEl) {
+      footerShopEl.textContent = shopName;
+    }
+    var shopCityEl = document.getElementById('shop-city-display');
+    if (shopCityEl) {
+      shopCityEl.textContent = shopCity + ' • ' + (currentLang === 'en' ? 'Offline Ready' : 'ऑफलाइन रेडी');
     }
 
     var summary = (typeof store.getTodaySummary === 'function')
@@ -367,6 +469,15 @@
     if (dueEl) {
       dueEl.textContent = '₹' + summary.pending;
     }
+
+    var lVeh = document.getElementById('ledger-kpi-vehicles');
+    var lWork = document.getElementById('ledger-kpi-work');
+    var lPaid = document.getElementById('ledger-kpi-paid');
+    var lDue = document.getElementById('ledger-kpi-due');
+    if (lVeh) { lVeh.textContent = String(summary.vehicleCount); }
+    if (lWork) { lWork.textContent = '₹' + summary.totalWork; }
+    if (lPaid) { lPaid.textContent = '₹' + summary.received; }
+    if (lDue) { lDue.textContent = '₹' + summary.pending; }
 
     var cards = store.getCards();
     var activeCards = cards.filter(function (c) {
@@ -510,9 +621,20 @@
       });
     }
 
+    var totalCountEl = document.getElementById('rates-total-count');
+    if (totalCountEl) {
+      totalCountEl.textContent = String(combined.length);
+    }
+
     var fragment = document.createDocumentFragment();
     for (var i = 0; i < combined.length; i++) {
       (function (item) {
+        if (activeRateCat !== 'all') {
+          var itemCat = (item.badge || 'general').toLowerCase();
+          if (itemCat !== activeRateCat) {
+            return;
+          }
+        }
         if (q) {
           var hay = (item.nameHi + ' ' + item.key + ' ' + item.synonyms.join(' ')).toLowerCase();
           if (hay.indexOf(q) === -1) {
@@ -1009,22 +1131,11 @@
     }
   }
 
-  function openSlipPanel(cardId) {
-    var panel = document.getElementById('slip-panel');
-    if (!panel || !BoloCard.store || !BoloCard.slip) {
-      return;
-    }
-    var card = BoloCard.store.getCardById(cardId);
-    if (!card) {
-      closeSlipPanel();
-      return;
-    }
-
-    activeSlipCardId = card.id;
+  function buildSlipSheet(card, includeClose) {
     var model = BoloCard.slip.buildSlip(card);
 
     var sheet = document.createElement('div');
-    sheet.className = 'slip-modal-sheet';
+    sheet.className = includeClose ? 'slip-modal-sheet' : 'slip-page-inner';
 
     var bodyEl = document.createElement('div');
     bodyEl.className = 'slip-body';
@@ -1137,19 +1248,236 @@
       actionsEl.appendChild(printBtn);
     }
 
-    var closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'btn-slip-action btn-close-slip';
-    closeBtn.textContent = t('slip_close');
-    closeBtn.addEventListener('click', function () {
-      closeSlipPanel();
-    });
-    actionsEl.appendChild(closeBtn);
+    if (includeClose) {
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn-slip-action btn-close-slip';
+      closeBtn.textContent = t('slip_close');
+      closeBtn.addEventListener('click', function () {
+        closeSlipPanel();
+      });
+      actionsEl.appendChild(closeBtn);
+    }
 
     sheet.appendChild(bodyEl);
     sheet.appendChild(actionsEl);
-    panel.replaceChildren(sheet);
+    return sheet;
+  }
+
+  function openSlipPanel(cardId) {
+    var panel = document.getElementById('slip-panel');
+    if (!panel || !BoloCard.store || !BoloCard.slip) {
+      return;
+    }
+    var card = BoloCard.store.getCardById(cardId);
+    if (!card) {
+      closeSlipPanel();
+      return;
+    }
+
+    activeSlipCardId = card.id;
+    panel.replaceChildren(buildSlipSheet(card, true));
     panel.hidden = false;
+  }
+
+  function renderSlipPage(selectedId) {
+    var container = document.getElementById('slip-page-content');
+    var selectEl = document.getElementById('slip-card-select');
+    if (!container || !BoloCard.store || !BoloCard.slip) {
+      return;
+    }
+
+    var cards = BoloCard.store.getCards();
+    if (selectEl) {
+      selectEl.replaceChildren();
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        var opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = (c.jobNo || ('#' + (i + 1))) + ' — ' + (c.customerName || 'ग्राहक') + (c.vehicleModel ? (' (' + c.vehicleModel + ')') : '');
+        selectEl.appendChild(opt);
+      }
+    }
+
+    if (cards.length === 0) {
+      var emptyMsg = document.createElement('div');
+      emptyMsg.className = 'empty-cards-box';
+      emptyMsg.textContent = t('msg_no_card_slip');
+      container.replaceChildren(emptyMsg);
+      return;
+    }
+
+    var targetId = selectedId || activeCardId || cards[cards.length - 1].id;
+    var chosen = BoloCard.store.getCardById(targetId) || cards[cards.length - 1];
+    if (selectEl) {
+      selectEl.value = chosen.id;
+    }
+    container.replaceChildren(buildSlipSheet(chosen, false));
+  }
+
+  function renderGallaLedger() {
+    var listEl = document.getElementById('galla-ledger-list');
+    var searchEl = document.getElementById('galla-search-input');
+    if (!listEl || !BoloCard.store) {
+      return;
+    }
+
+    var q = (searchEl && typeof searchEl.value === 'string') ? searchEl.value.trim().toLowerCase() : '';
+    var cards = BoloCard.store.getCards();
+    var frag = document.createDocumentFragment();
+    var count = 0;
+
+    for (var i = cards.length - 1; i >= 0; i--) {
+      (function (card) {
+        var total = BoloCard.store.computeTotal(card);
+        var paidAmt = (card.payment && typeof card.payment.paidAmount === 'number') ? card.payment.paidAmount : 0;
+        var dueAmt = Math.max(0, total - paidAmt);
+        var isPaid = (card.payment && card.payment.status === 'paid') || (total > 0 && dueAmt === 0);
+
+        if (activeGallaFilter === 'working' && card.status !== 'काम चालू') { return; }
+        if (activeGallaFilter === 'ready' && card.status !== 'Ready for Pickup') { return; }
+        if (activeGallaFilter === 'paid' && !isPaid) { return; }
+        if (activeGallaFilter === 'due' && dueAmt <= 0) { return; }
+
+        if (q) {
+          var hay = ((card.jobNo || '') + ' ' + (card.customerName || '') + ' ' + (card.vehicleModel || '') + ' ' + (card.vehicleNumber || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) {
+            return;
+          }
+        }
+
+        count++;
+        var row = document.createElement('div');
+        row.className = 'ledger-card';
+
+        var left = document.createElement('div');
+        left.className = 'ledger-card-left';
+
+        var title = document.createElement('strong');
+        title.textContent = (card.jobNo || '') + ' • ' + (card.customerName || 'ग्राहक') + (card.vehicleModel ? (' — ' + card.vehicleModel) : '');
+        left.appendChild(title);
+
+        if (card.vehicleNumber && card.vehicleNumber.trim()) {
+          var plate = document.createElement('span');
+          plate.className = 'vehicle-plate';
+          plate.textContent = card.vehicleNumber.trim();
+          left.appendChild(plate);
+        }
+
+        var meta = document.createElement('span');
+        meta.className = 'shop-sub';
+        meta.textContent = (card.status || 'काम चालू') + ' • ' + (card.items ? card.items.length : 0) + (currentLang === 'en' ? ' items' : ' आइटम्स');
+        left.appendChild(meta);
+
+        var right = document.createElement('div');
+        right.className = 'ledger-card-right';
+
+        var amts = document.createElement('div');
+        amts.className = 'ledger-amt-group';
+
+        var totEl = document.createElement('div');
+        totEl.className = 'ledger-total';
+        totEl.textContent = '₹' + total;
+        amts.appendChild(totEl);
+
+        var subAmt = document.createElement('div');
+        if (isPaid) {
+          subAmt.className = 'ledger-paid';
+          subAmt.textContent = (currentLang === 'en' ? 'Paid: ₹' : 'मिला: ₹') + paidAmt;
+        } else {
+          subAmt.className = 'ledger-due';
+          subAmt.textContent = (currentLang === 'en' ? 'Due: ₹' : 'बाकी: ₹') + dueAmt;
+        }
+        amts.appendChild(subAmt);
+
+        var slipBtn = document.createElement('button');
+        slipBtn.type = 'button';
+        slipBtn.className = 'btn btn-secondary-paper';
+        slipBtn.textContent = t('btn_slip');
+        slipBtn.addEventListener('click', function () {
+          navigateToPage('slip', card.id);
+        });
+
+        right.appendChild(amts);
+        right.appendChild(slipBtn);
+        row.appendChild(left);
+        row.appendChild(right);
+        frag.appendChild(row);
+      })(cards[i]);
+    }
+
+    if (count === 0) {
+      var emptyBox = document.createElement('div');
+      emptyBox.className = 'empty-cards-box';
+      emptyBox.textContent = t('empty_cards');
+      frag.appendChild(emptyBox);
+    }
+
+    listEl.replaceChildren(frag);
+  }
+
+  function syncSettingsPage() {
+    var store = BoloCard.store;
+    if (!store) {
+      return;
+    }
+    var nameInput = document.getElementById('settings-shop-name');
+    var cityInput = document.getElementById('settings-shop-city');
+    var prevShop = document.getElementById('settings-preview-shop');
+    var prevCity = document.getElementById('settings-preview-city');
+    var sName = (typeof store.getShopName === 'function') ? store.getShopName() : 'विश्वकर्मा ऑटो वर्क्स, रायपुर';
+    var sCity = (typeof store.getShopCity === 'function') ? store.getShopCity() : 'रायपुर, छत्तीसगढ़';
+
+    if (nameInput) { nameInput.value = sName; }
+    if (cityInput) { cityInput.value = sCity; }
+    if (prevShop) { prevShop.textContent = sName; }
+    if (prevCity) { prevCity.textContent = sCity; }
+  }
+
+  function navigateToPage(pageName, slipCardId) {
+    var valid = { home: true, rates: true, slip: true, galla: true, settings: true };
+    if (!valid[pageName]) {
+      pageName = 'home';
+    }
+    activePage = pageName;
+
+    var pages = document.querySelectorAll('.app-page');
+    for (var i = 0; i < pages.length; i++) {
+      var view = pages[i].getAttribute('data-page-view');
+      if (view === pageName) {
+        pages[i].hidden = false;
+        pages[i].classList.add('is-active');
+      } else {
+        pages[i].hidden = true;
+        pages[i].classList.remove('is-active');
+      }
+    }
+
+    var navBtns = document.querySelectorAll('.desktop-nav .nav-tab, .mobile-bottom-nav .mob-nav-btn');
+    for (var n = 0; n < navBtns.length; n++) {
+      var target = navBtns[n].getAttribute('data-page');
+      if (target === pageName) {
+        navBtns[n].classList.add('is-active');
+      } else {
+        navBtns[n].classList.remove('is-active');
+      }
+    }
+
+    if (pageName === 'rates') {
+      var rateSearch = document.getElementById('rate-search-input');
+      renderAllRatesList(rateSearch ? rateSearch.value : '');
+    } else if (pageName === 'slip') {
+      renderSlipPage(slipCardId);
+    } else if (pageName === 'galla') {
+      updateGallaAndHeaderCounts();
+      renderGallaLedger();
+    } else if (pageName === 'settings') {
+      syncSettingsPage();
+    }
+
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
   }
 
   function applyLanguage(lang) {
@@ -1188,9 +1516,18 @@
     }
 
     var speakBtn = document.getElementById('speak-btn');
+    var speakLabel = document.getElementById('speak-btn-label');
+    var speakSr = document.getElementById('speak-btn-sr');
     if (speakBtn) {
       var listeningNow = BoloCard.speech && BoloCard.speech.isListening();
-      speakBtn.textContent = listeningNow ? t('btn_listening') : t('btn_speak');
+      var lblText = listeningNow ? t('btn_listening') : t('btn_speak');
+      if (speakLabel) {
+        speakLabel.textContent = lblText;
+      }
+      if (speakSr) {
+        speakSr.textContent = lblText;
+      }
+      speakBtn.setAttribute('aria-label', lblText);
     }
 
     var gallaPanel = document.getElementById('voice-galla-panel');
@@ -1265,6 +1602,18 @@
 
       listContainer.replaceChildren(fragment);
       updateGallaAndHeaderCounts();
+
+      if (activePage === 'rates') {
+        var rSearch = document.getElementById('rate-search-input');
+        renderAllRatesList(rSearch ? rSearch.value : '');
+      } else if (activePage === 'slip') {
+        var sSelect = document.getElementById('slip-card-select');
+        renderSlipPage(sSelect ? sSelect.value : activeCardId);
+      } else if (activePage === 'galla') {
+        renderGallaLedger();
+      } else if (activePage === 'settings') {
+        syncSettingsPage();
+      }
 
       if (activeSlipCardId) {
         var slipPanel = document.getElementById('slip-panel');
@@ -1421,18 +1770,161 @@
         addCustomRateBtn.addEventListener('click', function () {
           var cName = customRateName.value.trim();
           var cPrice = parseInt(customRatePrice.value, 10);
+          var cCatEl = document.getElementById('custom-rate-cat');
+          var cCat = (cCatEl && cCatEl.value) ? cCatEl.value : 'general';
           if (!cName || !Number.isFinite(cPrice) || cPrice <= 0) {
             renderFeedback(currentLang === 'en' ? 'Enter custom item name and valid ₹ rate.' : 'कस्टम काम का नाम और सही ₹ रेट लिखें।', true);
             return;
           }
           if (BoloCard.store && typeof BoloCard.store.addCustomRateItem === 'function') {
-            var createdRate = BoloCard.store.addCustomRateItem(cName, cPrice, 'general');
+            var createdRate = BoloCard.store.addCustomRateItem(cName, cPrice, cCat);
             customRateName.value = '';
             customRatePrice.value = '';
             renderRateCardGrid();
+            renderAllRatesList(rateSearchInput ? rateSearchInput.value : '');
             if (createdRate) {
               renderFeedback((currentLang === 'en' ? 'Custom rate saved: ' : 'कस्टम रेट सेव हुआ: ') + createdRate.nameHi + ' ₹' + createdRate.rate, false);
             }
+          }
+        });
+      }
+
+      // 5-Page Navigation & Stitch Controls
+      var pageNavBtns = document.querySelectorAll('.desktop-nav .nav-tab, .mobile-bottom-nav .mob-nav-btn');
+      for (var pIdx = 0; pIdx < pageNavBtns.length; pIdx++) {
+        (function (navBtn) {
+          navBtn.addEventListener('click', function () {
+            var targetPage = navBtn.getAttribute('data-page');
+            if (targetPage) {
+              navigateToPage(targetPage);
+            }
+          });
+        })(pageNavBtns[pIdx]);
+      }
+
+      var homeGotoRatesBtn = document.getElementById('toggle-all-rates-btn');
+      if (homeGotoRatesBtn) {
+        homeGotoRatesBtn.addEventListener('click', function () {
+          navigateToPage('rates');
+        });
+      }
+
+      var slipBackHomeBtn = document.getElementById('slip-back-home-btn');
+      if (slipBackHomeBtn) {
+        slipBackHomeBtn.addEventListener('click', function () {
+          navigateToPage('home');
+        });
+      }
+
+      var slipCardSelect = document.getElementById('slip-card-select');
+      if (slipCardSelect) {
+        slipCardSelect.addEventListener('change', function () {
+          renderSlipPage(slipCardSelect.value);
+        });
+      }
+
+      var rateCatPills = document.querySelectorAll('#rate-category-pills .cat-pill');
+      for (var rcIdx = 0; rcIdx < rateCatPills.length; rcIdx++) {
+        (function (pill) {
+          pill.addEventListener('click', function () {
+            activeRateCat = pill.getAttribute('data-cat') || 'all';
+            for (var j = 0; j < rateCatPills.length; j++) {
+              rateCatPills[j].classList.toggle('is-active', rateCatPills[j] === pill);
+            }
+            renderAllRatesList(rateSearchInput ? rateSearchInput.value : '');
+          });
+        })(rateCatPills[rcIdx]);
+      }
+
+      var gallaSearchInput = document.getElementById('galla-search-input');
+      if (gallaSearchInput) {
+        gallaSearchInput.addEventListener('input', function () {
+          renderGallaLedger();
+        });
+      }
+
+      var gallaFilterPills = document.querySelectorAll('#galla-filter-pills .cat-pill');
+      for (var gfIdx = 0; gfIdx < gallaFilterPills.length; gfIdx++) {
+        (function (pill) {
+          pill.addEventListener('click', function () {
+            activeGallaFilter = pill.getAttribute('data-gfilter') || 'all';
+            for (var j = 0; j < gallaFilterPills.length; j++) {
+              gallaFilterPills[j].classList.toggle('is-active', gallaFilterPills[j] === pill);
+            }
+            renderGallaLedger();
+          });
+        })(gallaFilterPills[gfIdx]);
+      }
+
+      var settingsShopInput = document.getElementById('settings-shop-name');
+      var settingsCityInput = document.getElementById('settings-shop-city');
+      var settingsPreviewShop = document.getElementById('settings-preview-shop');
+      var settingsPreviewCity = document.getElementById('settings-preview-city');
+      if (settingsShopInput && settingsPreviewShop) {
+        settingsShopInput.addEventListener('input', function () {
+          settingsPreviewShop.textContent = settingsShopInput.value.trim() || 'विश्वकर्मा ऑटो वर्क्स, रायपुर';
+        });
+      }
+      if (settingsCityInput && settingsPreviewCity) {
+        settingsCityInput.addEventListener('input', function () {
+          settingsPreviewCity.textContent = settingsCityInput.value.trim() || 'रायपुर, छत्तीसगढ़';
+        });
+      }
+
+      var settingsSaveBtn = document.getElementById('settings-save-btn');
+      if (settingsSaveBtn) {
+        settingsSaveBtn.addEventListener('click', function () {
+          if (BoloCard.store) {
+            if (settingsShopInput && typeof BoloCard.store.setShopName === 'function') {
+              BoloCard.store.setShopName(settingsShopInput.value);
+            }
+            if (settingsCityInput && typeof BoloCard.store.setShopCity === 'function') {
+              BoloCard.store.setShopCity(settingsCityInput.value);
+            }
+          }
+          updateGallaAndHeaderCounts();
+          syncSettingsPage();
+          renderFeedback(t('msg_shop_saved'), false);
+        });
+      }
+
+      var settingsLangHi = document.getElementById('settings-lang-hi');
+      var settingsLangEn = document.getElementById('settings-lang-en');
+      if (settingsLangHi) {
+        settingsLangHi.addEventListener('click', function () { applyLanguage('hi'); });
+      }
+      if (settingsLangEn) {
+        settingsLangEn.addEventListener('click', function () { applyLanguage('en'); });
+      }
+
+      var settingsDemoBtn = document.getElementById('settings-demo-btn');
+      if (settingsDemoBtn && BoloCard.demo && typeof BoloCard.demo.run === 'function') {
+        settingsDemoBtn.addEventListener('click', function () {
+          navigateToPage('home');
+          BoloCard.demo.run();
+        });
+      }
+
+      var settingsResetBtn = document.getElementById('settings-reset-demo-btn');
+      if (settingsResetBtn) {
+        settingsResetBtn.addEventListener('click', function () {
+          if (BoloCard.store && typeof BoloCard.store.resetToSeed === 'function') {
+            BoloCard.store.resetToSeed();
+            activeCardId = null;
+            app.renderAll();
+            renderFeedback(t('msg_reset_done'), false);
+          }
+        });
+      }
+
+      var settingsClearBtn = document.getElementById('settings-clear-cards-btn');
+      if (settingsClearBtn) {
+        settingsClearBtn.addEventListener('click', function () {
+          if (BoloCard.store && typeof BoloCard.store.clearCards === 'function') {
+            BoloCard.store.clearCards();
+            activeCardId = null;
+            app.renderAll();
+            renderFeedback(t('msg_cleared'), false);
           }
         });
       }
@@ -1695,7 +2187,15 @@
                 micBadge.classList.add('is-live');
               }
               speakBtn.classList.add('is-listening');
-              speakBtn.textContent = listenLabel;
+              var spkLbl = document.getElementById('speak-btn-label');
+              var spkSr = document.getElementById('speak-btn-sr');
+              if (spkLbl) {
+                spkLbl.textContent = listenLabel;
+              }
+              if (spkSr) {
+                spkSr.textContent = listenLabel;
+              }
+              speakBtn.setAttribute('aria-label', listenLabel);
               syncDockButtonStates();
             },
             onInterim: function (interimText) {
@@ -1725,7 +2225,16 @@
             },
             onEnd: function () {
               speakBtn.classList.remove('is-listening');
-              speakBtn.textContent = t('btn_speak');
+              var readyLbl = t('btn_speak');
+              var spkLbl = document.getElementById('speak-btn-label');
+              var spkSr = document.getElementById('speak-btn-sr');
+              if (spkLbl) {
+                spkLbl.textContent = readyLbl;
+              }
+              if (spkSr) {
+                spkSr.textContent = readyLbl;
+              }
+              speakBtn.setAttribute('aria-label', readyLbl);
               if (micBadge) {
                 micBadge.textContent = t('mic_ready');
                 micBadge.classList.remove('is-live');
