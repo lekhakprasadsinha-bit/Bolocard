@@ -53,6 +53,9 @@
       btn_send: 'भेजें',
       rate_card_title: 'दुकान रेट-कार्ड (1-Tap Add)',
       rate_card_tag: 'मानक दरें',
+      btn_all_rates: 'सभी 59 दरें',
+      btn_hide_rates: 'बंद करें',
+      btn_add_custom_rate: '+ जोड़ें',
       rate_card_sub: 'पार्ट पर टैप करें, वह सीधे सक्रिय जॉब-कार्ड में जुड़ जाएगा:',
       active_cards_title: 'सक्रिय जॉब-कार्ड्स (ACTIVE CARDS)',
       guide_title: 'बोलने के टिप्स व कमांड',
@@ -144,6 +147,9 @@
       btn_send: 'Send',
       rate_card_title: 'Shop Rate-Card (1-Tap Add)',
       rate_card_tag: 'STANDARD RATES',
+      btn_all_rates: 'All 59 Rates',
+      btn_hide_rates: 'Hide List',
+      btn_add_custom_rate: '+ Add',
       rate_card_sub: 'Tap any standard part to add directly to the active job card:',
       active_cards_title: 'ACTIVE WORKSHOP JOB CARDS',
       guide_title: 'Quick Voice Commands Guide',
@@ -363,9 +369,14 @@
     }
 
     var cards = store.getCards();
+    var activeCards = cards.filter(function (c) {
+      return c && c.status !== 'Delivered' && c.status !== 'Cancelled';
+    });
     var countBadge = document.getElementById('cards-count-badge');
     if (countBadge) {
-      countBadge.textContent = cards.length + t('cards_badge_unit');
+      countBadge.textContent = (cards.length === 0)
+        ? '0 CARDS'
+        : (activeCards.length + (currentLang === 'en' ? ' ACTIVE' : ' सक्रिय'));
     }
 
     var target = getTargetCardForQuickAdd();
@@ -389,6 +400,18 @@
     }
   }
 
+  var lastRateAdd = null;
+
+  function getEffectiveRate(partKey, fallbackRate) {
+    if (BoloCard.store && typeof BoloCard.store.getCustomRates === 'function') {
+      var overrides = BoloCard.store.getCustomRates();
+      if (Object.prototype.hasOwnProperty.call(overrides, partKey) && typeof overrides[partKey] === 'number') {
+        return overrides[partKey];
+      }
+    }
+    return fallbackRate;
+  }
+
   function renderRateCardGrid() {
     var grid = document.getElementById('rate-card-grid');
     var dict = BoloCard.dictionary;
@@ -404,7 +427,8 @@
         if (!part) {
           return;
         }
-        var rate = (typeof dict.getRate === 'function') ? dict.getRate(entry.key, '2W') : part.defaultRate;
+        var baseRate = (typeof dict.getRate === 'function') ? dict.getRate(entry.key, '2W') : part.defaultRate;
+        var rate = getEffectiveRate(entry.key, baseRate);
         if (typeof rate !== 'number' || !Number.isFinite(rate)) {
           return;
         }
@@ -444,6 +468,114 @@
     }
 
     grid.replaceChildren(fragment);
+
+    var drawer = document.getElementById('all-rates-drawer');
+    if (drawer && !drawer.hidden) {
+      var searchInput = document.getElementById('rate-search-input');
+      renderAllRatesList(searchInput ? searchInput.value : '');
+    }
+  }
+
+  function renderAllRatesList(filterText) {
+    var listEl = document.getElementById('all-rates-list');
+    var dict = BoloCard.dictionary;
+    var store = BoloCard.store;
+    if (!listEl || !dict || typeof dict.getParts !== 'function') {
+      return;
+    }
+
+    var q = (typeof filterText === 'string') ? filterText.trim().toLowerCase() : '';
+    var parts = dict.getParts();
+    var customItems = (store && typeof store.getCustomRateItems === 'function') ? store.getCustomRateItems() : [];
+    var combined = [];
+
+    for (var c = 0; c < customItems.length; c++) {
+      combined.push({
+        key: customItems[c].key,
+        nameHi: customItems[c].nameHi,
+        badge: customItems[c].badge || 'general',
+        rate: getEffectiveRate(customItems[c].key, customItems[c].rate),
+        synonyms: []
+      });
+    }
+    for (var p = 0; p < parts.length; p++) {
+      var part = parts[p];
+      var baseR = dict.getRate(part.key, '2W');
+      combined.push({
+        key: part.key,
+        nameHi: part.nameHi,
+        badge: part.badge,
+        rate: getEffectiveRate(part.key, baseR),
+        synonyms: part.synonyms || []
+      });
+    }
+
+    var fragment = document.createDocumentFragment();
+    for (var i = 0; i < combined.length; i++) {
+      (function (item) {
+        if (q) {
+          var hay = (item.nameHi + ' ' + item.key + ' ' + item.synonyms.join(' ')).toLowerCase();
+          if (hay.indexOf(q) === -1) {
+            return;
+          }
+        }
+        var row = document.createElement('div');
+        row.className = 'rate-row-item';
+        row.setAttribute('data-rate-key', item.key);
+
+        var addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'rate-row-add';
+
+        var lblSpan = document.createElement('span');
+        lblSpan.textContent = item.nameHi;
+
+        var prSpan = document.createElement('span');
+        prSpan.className = 'rate-chip-price';
+        prSpan.textContent = '₹' + item.rate;
+
+        addBtn.appendChild(lblSpan);
+        addBtn.appendChild(prSpan);
+        addBtn.addEventListener('click', function () {
+          handleQuickRateAdd(item, item.rate, { en: item.nameHi });
+        });
+
+        var editWrap = document.createElement('div');
+        editWrap.className = 'rate-row-edit-wrap';
+
+        var rateInput = document.createElement('input');
+        rateInput.type = 'number';
+        rateInput.min = '1';
+        rateInput.max = '500000';
+        rateInput.className = 'rate-edit-input';
+        rateInput.value = String(item.rate);
+        rateInput.setAttribute('aria-label', item.nameHi + ' rate');
+
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn-save-rate';
+        saveBtn.textContent = currentLang === 'en' ? 'Save' : 'सेव';
+        saveBtn.addEventListener('click', function () {
+          var val = parseInt(rateInput.value, 10);
+          if (!Number.isFinite(val) || val <= 0) {
+            return;
+          }
+          if (store && typeof store.setCustomRate === 'function') {
+            store.setCustomRate(item.key, val);
+            renderRateCardGrid();
+            renderFeedback((currentLang === 'en' ? 'Rate saved: ' : 'रेट सेव हुआ: ') + item.nameHi + ' ₹' + val, false);
+          }
+        });
+
+        editWrap.appendChild(rateInput);
+        editWrap.appendChild(saveBtn);
+        row.appendChild(addBtn);
+        row.appendChild(editWrap);
+        fragment.appendChild(row);
+      })(combined[i]);
+    }
+
+    listEl.replaceChildren(fragment);
   }
 
   function handleQuickRateAdd(part, rate, entry) {
@@ -452,6 +584,11 @@
       return;
     }
     var target = getTargetCardForQuickAdd();
+    var nowMs = Date.now();
+    if (target && lastRateAdd && lastRateAdd.key === part.key && lastRateAdd.cardId === target.id && (nowMs - lastRateAdd.ts) < 400) {
+      return;
+    }
+
     if (!target) {
       target = store.createCard({
         customerName: currentLang === 'en' ? 'Walk-in Customer' : 'वॉक-इन ग्राहक',
@@ -461,6 +598,7 @@
       });
     }
 
+    lastRateAdd = { key: part.key, cardId: target.id, ts: nowMs };
     activeCardId = target.id;
     store.addItem(target.id, {
       name: part.nameHi,
@@ -471,7 +609,7 @@
       lowConfidence: false
     });
 
-    var displayName = (currentLang === 'en') ? entry.en : part.nameHi;
+    var displayName = (currentLang === 'en' && entry && entry.en) ? entry.en : part.nameHi;
     renderFeedback(t('msg_rate_added') + displayName + ' (₹' + rate + ') -> ' + target.jobNo, false);
     app.renderAll();
   }
@@ -772,8 +910,28 @@
       }
     });
 
+    var delBtn = document.createElement('button');
+    delBtn.className = 'btn-delete-card';
+    delBtn.type = 'button';
+    delBtn.textContent = '✕';
+    delBtn.setAttribute('aria-label', (currentLang === 'en' ? 'Delete ' : 'हटाएँ ') + card.jobNo);
+    delBtn.addEventListener('click', function () {
+      if (store && typeof store.deleteCard === 'function') {
+        store.deleteCard(card.id);
+        if (activeCardId === card.id) {
+          activeCardId = null;
+        }
+        if (activeSlipCardId === card.id) {
+          closeSlipPanel();
+        }
+        renderFeedback(card.jobNo + (currentLang === 'en' ? ' deleted.' : ' हटाया गया।'), false);
+        app.renderAll();
+      }
+    });
+
     actionsBar.appendChild(btnPair);
     actionsBar.appendChild(statusSelect);
+    actionsBar.appendChild(delBtn);
     cardEl.appendChild(actionsBar);
 
     return cardEl;
@@ -876,18 +1034,27 @@
     actionsEl.className = 'slip-actions';
 
     if (model.ok && model.approvedTotal > 0) {
+      var payToggleBusy = false;
       var payToggleBtn = document.createElement('button');
       payToggleBtn.type = 'button';
       payToggleBtn.className = 'btn-slip-action btn-pay-toggle';
       if (model.due > 0) {
         payToggleBtn.textContent = t('slip_pay_full');
         payToggleBtn.addEventListener('click', function () {
+          if (payToggleBusy) {
+            return;
+          }
+          payToggleBusy = true;
           BoloCard.store.setPayment(model.cardId, { status: 'paid', paidAmount: model.approvedTotal });
           app.renderAll();
         });
       } else {
         payToggleBtn.textContent = t('slip_pay_due');
         payToggleBtn.addEventListener('click', function () {
+          if (payToggleBusy) {
+            return;
+          }
+          payToggleBusy = true;
           BoloCard.store.setPayment(model.cardId, { status: 'due', paidAmount: 0 });
           app.renderAll();
         });
@@ -1224,6 +1391,49 @@
       if (enBtn) {
         enBtn.addEventListener('click', function () {
           applyLanguage('en');
+        });
+      }
+
+      var toggleRatesBtn = document.getElementById('toggle-all-rates-btn');
+      var ratesDrawer = document.getElementById('all-rates-drawer');
+      var rateSearchInput = document.getElementById('rate-search-input');
+      var addCustomRateBtn = document.getElementById('add-custom-rate-btn');
+      var customRateName = document.getElementById('custom-rate-name');
+      var customRatePrice = document.getElementById('custom-rate-price');
+
+      if (toggleRatesBtn && ratesDrawer) {
+        toggleRatesBtn.addEventListener('click', function () {
+          var opening = ratesDrawer.hidden;
+          ratesDrawer.hidden = !opening;
+          toggleRatesBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+          toggleRatesBtn.textContent = opening ? t('btn_hide_rates') : t('btn_all_rates');
+          if (opening) {
+            renderAllRatesList(rateSearchInput ? rateSearchInput.value : '');
+          }
+        });
+      }
+      if (rateSearchInput) {
+        rateSearchInput.addEventListener('input', function () {
+          renderAllRatesList(rateSearchInput.value);
+        });
+      }
+      if (addCustomRateBtn && customRateName && customRatePrice) {
+        addCustomRateBtn.addEventListener('click', function () {
+          var cName = customRateName.value.trim();
+          var cPrice = parseInt(customRatePrice.value, 10);
+          if (!cName || !Number.isFinite(cPrice) || cPrice <= 0) {
+            renderFeedback(currentLang === 'en' ? 'Enter custom item name and valid ₹ rate.' : 'कस्टम काम का नाम और सही ₹ रेट लिखें।', true);
+            return;
+          }
+          if (BoloCard.store && typeof BoloCard.store.addCustomRateItem === 'function') {
+            var createdRate = BoloCard.store.addCustomRateItem(cName, cPrice, 'general');
+            customRateName.value = '';
+            customRatePrice.value = '';
+            renderRateCardGrid();
+            if (createdRate) {
+              renderFeedback((currentLang === 'en' ? 'Custom rate saved: ' : 'कस्टम रेट सेव हुआ: ') + createdRate.nameHi + ' ₹' + createdRate.rate, false);
+            }
+          }
         });
       }
 

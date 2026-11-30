@@ -159,10 +159,24 @@
               <svg class="rate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
               <h2 class="rate-card-title" data-i18n="rate_card_title">दुकान रेट-कार्ड (1-Tap Add)</h2>
             </div>
-            <span class="rate-card-tag" data-i18n="rate_card_tag">मानक दरें</span>
+            <div class="rate-card-head-right">
+              <span class="rate-card-tag" data-i18n="rate_card_tag">मानक दरें</span>
+              <button id="toggle-all-rates-btn" class="btn-toggle-rates" type="button" aria-expanded="false" data-i18n="btn_all_rates">सभी 59 दरें</button>
+            </div>
           </div>
           <p class="rate-card-sub" data-i18n="rate_card_sub">पार्ट पर टैप करें, वह सीधे सक्रिय जॉब-कार्ड में जुड़ जाएगा:</p>
           <div id="rate-card-grid" class="rate-card-grid"></div>
+          <div id="all-rates-drawer" class="all-rates-drawer" hidden>
+            <div class="all-rates-controls">
+              <input id="rate-search-input" class="text-input rate-search-input" type="text" placeholder="पार्ट खोजें (जैसे oil, brake, clutch)..." aria-label="रेट-कार्ड खोजें">
+            </div>
+            <div class="custom-rate-add-row">
+              <input id="custom-rate-name" class="text-input custom-rate-name" type="text" placeholder="कस्टम काम नाम..." aria-label="कस्टम काम नाम">
+              <input id="custom-rate-price" class="text-input custom-rate-price" type="number" min="1" max="500000" placeholder="₹" aria-label="कस्टम रेट">
+              <button id="add-custom-rate-btn" class="btn btn-add-custom-rate" type="button" data-i18n="btn_add_custom_rate">+ जोड़ें</button>
+            </div>
+            <div id="all-rates-list" class="all-rates-list"></div>
+          </div>
         </section>
 
         <!-- 5. VOICE GALLA SPOKEN PANEL -->

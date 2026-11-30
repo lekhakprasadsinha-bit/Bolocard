@@ -276,7 +276,19 @@
     },
 
     resetToSeed: function () {
+      var prevShop = (inMemoryState && inMemoryState.shop) ? deepClone(inMemoryState.shop) : null;
+      var prevRates = (inMemoryState && inMemoryState.customRates) ? deepClone(inMemoryState.customRates) : null;
+      var prevCustomItems = (inMemoryState && Array.isArray(inMemoryState.customRateItems)) ? deepClone(inMemoryState.customRateItems) : null;
       inMemoryState = createSeedState();
+      if (prevShop && typeof prevShop.name === 'string' && prevShop.name.trim()) {
+        inMemoryState.shop = prevShop;
+      }
+      if (prevRates) {
+        inMemoryState.customRates = prevRates;
+      }
+      if (prevCustomItems) {
+        inMemoryState.customRateItems = prevCustomItems;
+      }
       this.save();
       return inMemoryState;
     },
@@ -289,6 +301,82 @@
       inMemoryState.nextJobNumber = 1;
       this.save();
       return [];
+    },
+
+    deleteCard: function (cardId) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      var prevLen = inMemoryState.cards.length;
+      inMemoryState.cards = inMemoryState.cards.filter(function (c) {
+        return c.id !== cardId && c.jobNo !== cardId;
+      });
+      if (inMemoryState.cards.length !== prevLen) {
+        this.save();
+        return true;
+      }
+      return false;
+    },
+
+    getActiveCards: function () {
+      var all = this.getCards();
+      return all.filter(function (c) {
+        return c && c.status !== 'Delivered' && c.status !== 'Cancelled';
+      });
+    },
+
+    getCustomRates: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      return (inMemoryState && inMemoryState.customRates && typeof inMemoryState.customRates === 'object')
+        ? deepClone(inMemoryState.customRates)
+        : {};
+    },
+
+    setCustomRate: function (partKey, rate) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      if (typeof partKey !== 'string' || !partKey.trim() || typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0) {
+        return false;
+      }
+      if (!inMemoryState.customRates || typeof inMemoryState.customRates !== 'object') {
+        inMemoryState.customRates = {};
+      }
+      inMemoryState.customRates[partKey.trim()] = Math.round(rate);
+      this.save();
+      return true;
+    },
+
+    getCustomRateItems: function () {
+      if (!inMemoryState) {
+        this.load();
+      }
+      return (inMemoryState && Array.isArray(inMemoryState.customRateItems))
+        ? deepClone(inMemoryState.customRateItems)
+        : [];
+    },
+
+    addCustomRateItem: function (name, rate, badge) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      if (typeof name !== 'string' || !name.trim() || typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+        return null;
+      }
+      if (!Array.isArray(inMemoryState.customRateItems)) {
+        inMemoryState.customRateItems = [];
+      }
+      var entry = {
+        key: 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        nameHi: name.trim().slice(0, 60),
+        rate: Math.round(rate),
+        badge: badge || 'general'
+      };
+      inMemoryState.customRateItems.push(entry);
+      this.save();
+      return deepClone(entry);
     },
 
     getShopName: function () {
@@ -470,6 +558,11 @@
                   }
                 }
               }
+              var newTot = this.computeTotal(card);
+              if (card.payment && typeof card.payment.paidAmount === 'number') {
+                card.payment.paidAmount = Math.min(newTot, Math.max(0, card.payment.paidAmount));
+                card.payment.status = (newTot > 0 && card.payment.paidAmount >= newTot) ? 'paid' : 'due';
+              }
               card.updatedAt = new Date().toISOString();
               this.save();
               return deepClone(itm);
@@ -492,6 +585,11 @@
             return it.id !== itemId;
           });
           if (card.items.length !== initialLen) {
+            var newTotRem = this.computeTotal(card);
+            if (card.payment && typeof card.payment.paidAmount === 'number') {
+              card.payment.paidAmount = Math.min(newTotRem, Math.max(0, card.payment.paidAmount));
+              card.payment.status = (newTotRem > 0 && card.payment.paidAmount >= newTotRem) ? 'paid' : 'due';
+            }
             card.updatedAt = new Date().toISOString();
             this.save();
             return true;

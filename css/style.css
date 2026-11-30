@@ -862,6 +862,149 @@ select {
   border-radius: 3px;
 }
 
+.rate-card-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-toggle-rates {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  background-color: var(--bg-inset);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-toggle-rates:hover {
+  background-color: var(--amber-soft);
+}
+
+.all-rates-drawer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--border-dashed);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-rate-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.custom-rate-name {
+  flex: 1 1 130px;
+}
+
+.custom-rate-price {
+  width: 84px;
+  flex: 0 0 84px;
+}
+
+.btn-add-custom-rate {
+  background-color: var(--teal);
+  color: #ffffff;
+  border-color: var(--teal-dark);
+  font-size: 0.84rem;
+}
+
+.all-rates-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.rate-row-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-warm);
+  border-radius: 4px;
+}
+
+.rate-row-add {
+  flex: 1 1 160px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-warm);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rate-row-add:hover {
+  background-color: var(--amber-soft);
+}
+
+.rate-row-edit-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rate-edit-input {
+  width: 72px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+  background-color: var(--bg-card);
+}
+
+.btn-save-rate {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  background-color: var(--charcoal);
+  color: #ffffff;
+  border: 1.5px solid var(--charcoal);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-delete-card {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  background-color: var(--due-bg);
+  color: var(--due-red);
+  border: 1.5px solid var(--due-border);
+  border-radius: 4px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .rate-card-sub {
   margin: 8px 0 10px 0;
   font-size: 0.82rem;
