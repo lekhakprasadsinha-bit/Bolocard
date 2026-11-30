@@ -534,13 +534,15 @@
     var modelSpan = document.createElement('span');
     modelSpan.className = 'vehicle-desc vehicle-model';
     modelSpan.textContent = card.vehicleModel;
-
-    var plateSpan = document.createElement('span');
-    plateSpan.className = 'vehicle-plate vehicle-number';
-    plateSpan.textContent = card.vehicleNumber;
-
     vehicleRow.appendChild(modelSpan);
-    vehicleRow.appendChild(plateSpan);
+
+    if (card.vehicleNumber && typeof card.vehicleNumber === 'string' && card.vehicleNumber.trim().length > 0) {
+      var plateSpan = document.createElement('span');
+      plateSpan.className = 'vehicle-plate vehicle-number';
+      plateSpan.textContent = card.vehicleNumber.trim();
+      vehicleRow.appendChild(plateSpan);
+    }
+
     cardEl.appendChild(vehicleRow);
 
     // 3. Derived Vehicle Memory Alert (older visits only, exclude self)

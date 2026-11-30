@@ -167,6 +167,47 @@
     return plate.replace(/\s+/g, '').toUpperCase();
   }
 
+  var itemSeq = 0;
+
+  function generateUniqueItemId(usedIds) {
+    var candidate;
+    do {
+      itemSeq += 1;
+      candidate = 'item_' + Date.now() + '_' + itemSeq + '_' + Math.floor(Math.random() * 1000);
+    } while (usedIds && usedIds[candidate]);
+    if (usedIds) {
+      usedIds[candidate] = true;
+    }
+    return candidate;
+  }
+
+  function normalizeCardItems(rawItems) {
+    if (!Array.isArray(rawItems)) {
+      return [];
+    }
+    var usedIds = {};
+    var normalized = [];
+    for (var i = 0; i < rawItems.length; i++) {
+      var src = rawItems[i];
+      if (!src || typeof src !== 'object') {
+        continue;
+      }
+      var hasValidId = (typeof src.id === 'string' && src.id.trim().length > 0 && !usedIds[src.id]);
+      var itemId = hasValidId ? src.id : generateUniqueItemId(usedIds);
+      usedIds[itemId] = true;
+      normalized.push({
+        id: itemId,
+        name: (typeof src.name === 'string') ? src.name : '',
+        amount: (typeof src.amount === 'number' && Number.isFinite(src.amount)) ? src.amount : 0,
+        partKey: src.partKey || null,
+        badge: src.badge || null,
+        approval: (typeof src.approval === 'string') ? src.approval : 'approved',
+        lowConfidence: Boolean(src.lowConfidence)
+      });
+    }
+    return normalized;
+  }
+
   function formatJobNumber(num) {
     var n = Math.max(1, Math.floor(num));
     return n < 10 ? ('0' + n) : String(n);
@@ -347,7 +388,7 @@
         vehicleNumber: (fields && fields.vehicleNumber) || '',
         status: (fields && fields.status) || 'काम चालू',
         deliveryNote: (fields && fields.deliveryNote) || null,
-        items: Array.isArray(fields && fields.items) ? fields.items : [],
+        items: normalizeCardItems(fields && fields.items),
         payment: (fields && fields.payment) || { status: 'due', paidAmount: 0 },
         createdAt: nowIso,
         updatedAt: nowIso
@@ -368,7 +409,7 @@
           if (patch && typeof patch === 'object') {
             for (var key in patch) {
               if (Object.prototype.hasOwnProperty.call(patch, key) && key !== 'id' && key !== 'jobNo' && key !== 'createdAt') {
-                card[key] = patch[key];
+                card[key] = (key === 'items') ? normalizeCardItems(patch[key]) : patch[key];
               }
             }
             card.updatedAt = new Date().toISOString();
@@ -387,8 +428,15 @@
       for (var i = 0; i < inMemoryState.cards.length; i++) {
         var card = inMemoryState.cards[i];
         if (card.id === cardId || card.jobNo === cardId) {
+          var usedIds = {};
+          for (var u = 0; u < card.items.length; u++) {
+            if (card.items[u] && card.items[u].id) {
+              usedIds[card.items[u].id] = true;
+            }
+          }
+          var hasValidId = (item && typeof item.id === 'string' && item.id.trim().length > 0 && !usedIds[item.id]);
           var newItem = {
-            id: (item && item.id) || ('item_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+            id: hasValidId ? item.id : generateUniqueItemId(usedIds),
             name: (item && item.name) || '',
             amount: typeof (item && item.amount) === 'number' ? item.amount : 0,
             partKey: (item && item.partKey) || null,
