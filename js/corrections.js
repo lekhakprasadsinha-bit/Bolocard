@@ -58,9 +58,10 @@
 
   // Operation marker lists
   var RAW_REPLACE_MARKERS = [
-    'नहीं रुको', 'नहीं नहीं', 'नहीं', 'रुको', 'रुकिए', 'रुकिये',
-    'मतलब', 'सॉरी', 'sorry', 'nahi ruko', 'nahin ruko',
-    'nahi', 'nahin', 'ruko', 'matlab', 'wait'
+    'नहीं रुको', 'नहीं नहीं', 'की जगह', 'बदल कर', 'बदलकर', 'बदल दो', 'बदलो',
+    'नहीं', 'रुको', 'रुकिए', 'रुकिये', 'मतलब', 'सॉरी', 'sorry',
+    'nahi ruko', 'nahin ruko', 'ki jagah', 'ke jagah', 'badal kar', 'badalkar', 'badal do', 'badlo',
+    'instead of', 'change to', 'replace with', 'nahi', 'nahin', 'ruko', 'matlab', 'wait'
   ];
 
   var RAW_ADD_MARKERS = [
@@ -71,8 +72,8 @@
 
   var RAW_REMOVE_MARKERS = [
     'हटा दो', 'हटादो', 'हटाओ', 'हटा दीजिए', 'हटाइए',
-    'निकाल दो', 'निकालो', 'कैंसिल', 'cancel', 'hata do',
-    'hatao', 'nikal do', 'nikalo', 'remove'
+    'निकाल दो', 'निकालो', 'मत लो', 'कैंसिल', 'cancel', 'hata do',
+    'hatao', 'nikal do', 'nikalo', 'mat lo', 'remove'
   ];
 
   var COMPILED_REPLACE = null;
@@ -262,21 +263,19 @@
 
     // 1. OPERATION: REPLACE
     if (hasReplace) {
-      var rep = repMatches[0];
+      var rep = repMatches[repMatches.length - 1];
       var oldAmount = null;
       var newAmount = null;
       var newAmountSpan = null;
 
-      // Classify numbers before and after the replace marker
+      // Classify numbers before and after the final replace marker
       for (var n = 0; n < allNumbers.length; n++) {
         var num = allNumbers[n];
         if (num.end <= rep.start) {
           oldAmount = num.value;
         } else if (num.start >= rep.end) {
-          if (newAmount === null) {
-            newAmount = num.value;
-            newAmountSpan = num;
-          }
+          newAmount = num.value;
+          newAmountSpan = num;
         }
       }
 
@@ -754,13 +753,41 @@
             strikeStart = bestNum.start;
             strikeEnd = bestNum.end;
           }
-        } else {
-          for (var nj = 0; nj < numbersInText.length; nj++) {
-            if (numbersInText[nj].value === oldAmt) {
-              strikeStart = numbersInText[nj].start;
-              strikeEnd = numbersInText[nj].end;
+        } else if (oldAmt !== null) {
+          var strikeSpans = [];
+          var lastNewIdx = -1;
+          for (var nl = numbersInText.length - 1; nl >= 0; nl--) {
+            if (numbersInText[nl].value !== oldAmt) {
+              lastNewIdx = nl;
               break;
             }
+          }
+          for (var nj = 0; nj < numbersInText.length; nj++) {
+            if (lastNewIdx >= 0 && nj >= lastNewIdx) {
+              break;
+            }
+            if (numbersInText[nj].value === oldAmt) {
+              strikeSpans.push({ start: numbersInText[nj].start, end: numbersInText[nj].end });
+            }
+          }
+          if (strikeSpans.length === 1) {
+            strikeStart = strikeSpans[0].start;
+            strikeEnd = strikeSpans[0].end;
+          } else if (strikeSpans.length > 1) {
+            var multiSegs = [];
+            var cursor = 0;
+            for (var ss = 0; ss < strikeSpans.length; ss++) {
+              var sp = strikeSpans[ss];
+              if (sp.start > cursor) {
+                multiSegs.push({ text: transcriptText.slice(cursor, sp.start), struck: false });
+              }
+              multiSegs.push({ text: transcriptText.slice(sp.start, sp.end), struck: true });
+              cursor = sp.end;
+            }
+            if (cursor < transcriptText.length) {
+              multiSegs.push({ text: transcriptText.slice(cursor), struck: false });
+            }
+            return multiSegs;
           }
         }
       } else if (strike.type === 'remove') {

@@ -1122,7 +1122,7 @@
         }
       }
 
-      if (res.intent === 'CORRECTION' && res.segments && BoloCard.corrections) {
+      if (res.segments && BoloCard.corrections) {
         var tBox = document.getElementById('transcript-box');
         if (tBox) {
           BoloCard.corrections.renderTranscript(tBox, res.segments);
@@ -1468,8 +1468,11 @@
             BoloCard.speech.stopListening();
             return;
           }
+          var speechCapturedInSession = false;
           BoloCard.speech.startListening({
+            lang: (currentLang === 'en') ? 'en-IN' : 'hi-IN',
             onStart: function (msg) {
+              speechCapturedInSession = false;
               var listenMsg = msg || t('mic_listening');
               if (micStatus) {
                 micStatus.textContent = listenMsg;
@@ -1483,6 +1486,9 @@
               syncDockButtonStates();
             },
             onInterim: function (interimText) {
+              if (interimText && interimText.trim().length > 0) {
+                speechCapturedInSession = true;
+              }
               if (transcriptBox) {
                 var sp = document.createElement('span');
                 sp.textContent = interimText;
@@ -1490,12 +1496,16 @@
               }
             },
             onFinal: function (finalText) {
+              speechCapturedInSession = true;
               if (micStatus) {
                 micStatus.textContent = '';
               }
               app.submitText(finalText, false);
             },
             onError: function (errMsg) {
+              if (speechCapturedInSession) {
+                return;
+              }
               if (micStatus) {
                 micStatus.textContent = errMsg;
               }

@@ -82,6 +82,62 @@
     'जोड़ दो', 'जोड़ना है', 'भी जोड़ो', 'और जोड़ो'
   ];
 
+  var PAYMENT_CUES = [
+    'दिया', 'दिए', 'दिऐ', 'दीया', 'diya', 'diye', 'paid', 'pay',
+    'मिला', 'मिले', 'mila', 'mile', 'जमा', 'jama', 'received',
+    'भरा', 'bhara', 'भेजा', 'bheja', 'पेमेंट', 'payment'
+  ];
+
+  var WORK_AMOUNT_CUES = [
+    'जोड़ो', 'जोड़ दो', 'जोड़ना है', 'jodo', 'jod do', 'add karo', 'add',
+    'का काम', 'काम', 'सर्विस', 'service', 'repair', 'charge', 'लेबर', 'labour', 'खर्च'
+  ];
+
+  var NON_CUSTOMER_WORDS = {
+    'aaj': true, 'आज': true, 'nahi': true, 'नहीं': true, 'sorry': true, 'सॉरी': true,
+    'gadi': true, 'गाड़ी': true, 'bike': true, 'car': true, 'ye': true, 'यह': true,
+    'wo': true, 'वो': true, 'maine': true, 'मैंने': true, 'humne': true, 'हमने': true,
+    'card': true, 'कार्ड': true, 'bill': true, 'बिल': true, 'rs': true, 'rupaye': true, 'रुपये': true
+  };
+
+  function extractImplicitCustomerName(text, dict) {
+    if (typeof text !== 'string' || text.trim().length === 0) {
+      return null;
+    }
+    var m = text.match(/^\s*([A-Za-z\u0900-\u097F]{2,20})\s+(?:ne|ने|ka|ke|ki|का|की|के|paid)\b/i);
+    if (!m) {
+      m = text.match(/(?:^|[,।\s])([A-Za-z\u0900-\u097F]{2,20})\s+(?:ne|ने|paid)\b/i);
+    }
+    if (!m || !m[1]) {
+      return null;
+    }
+    var cand = m[1].trim();
+    var candNorm = normalizeText(cand, dict);
+    if (!candNorm || NON_CUSTOMER_WORDS[candNorm]) {
+      return null;
+    }
+    if (dict && typeof dict.findPartKey === 'function' && dict.findPartKey(cand)) {
+      return null;
+    }
+    return cand;
+  }
+
+  function resolveCorrectionOverride(text, corrections, parsed) {
+    if (!corrections || typeof corrections.detect !== 'function') {
+      return null;
+    }
+    var det = corrections.detect(text);
+    if (!det || det.type !== 'replace' || det.reason !== null) {
+      return null;
+    }
+    return {
+      newAmount: det.amount,
+      oldAmount: (typeof det.oldAmount === 'number') ? det.oldAmount : null,
+      partKey: det.partKey || null,
+      det: det
+    };
+  }
+
   function normalizeText(text, dict) {
     if (typeof text !== 'string') {
       return '';
@@ -143,6 +199,40 @@
     return matches;
   }
 
+  var COMMON_HI_EN_NAMES = {
+    'अमित': 'amit', 'राहुल': 'rahul', 'राजू': 'raju', 'राजेश': 'rajesh',
+    'सुनीता': 'sunita', 'संजय': 'sanjay', 'सुरेश': 'suresh', 'रमेश': 'ramesh',
+    'मुकेश': 'mukesh', 'मनोज': 'manoj', 'विनोद': 'vinod', 'प्रदीप': 'pradeep',
+    'दीपक': 'deepak', 'विकास': 'vikas', 'रोहित': 'rohit', 'अजय': 'ajay',
+    'विजय': 'vijay', 'अनिल': 'anil', 'सुनील': 'sunil', 'अरुण': 'arun'
+  };
+
+  function customerNameMatches(cNameNorm, targetNorm, normText, dict) {
+    if (!cNameNorm) {
+      return false;
+    }
+    var firstWord = cNameNorm.split(' ')[0];
+    var latinFirst = COMMON_HI_EN_NAMES[firstWord] || '';
+
+    if (targetNorm) {
+      if (cNameNorm === targetNorm || cNameNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(cNameNorm) !== -1) {
+        return true;
+      }
+      if (latinFirst && (latinFirst === targetNorm || targetNorm.indexOf(latinFirst) !== -1)) {
+        return true;
+      }
+      return false;
+    }
+    if (normText) {
+      if ((cNameNorm.length >= 3 && normText.indexOf(cNameNorm) !== -1) ||
+          (firstWord && firstWord.length >= 3 && normText.indexOf(firstWord) !== -1) ||
+          (latinFirst && normText.indexOf(latinFirst) !== -1)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function matchCardsByCustomerName(cards, explicitName, normText, dict) {
     var matches = [];
     var targetNorm = explicitName ? normalizeText(explicitName, dict) : '';
@@ -150,14 +240,7 @@
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
       var cNameNorm = normalizeText(c.customerName || '', dict);
-      if (!cNameNorm) {
-        continue;
-      }
-      if (targetNorm) {
-        if (cNameNorm === targetNorm || cNameNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(cNameNorm) !== -1) {
-          matches.push(c);
-        }
-      } else if (normText && cNameNorm.length >= 3 && normText.indexOf(cNameNorm) !== -1) {
+      if (customerNameMatches(cNameNorm, targetNorm, normText, dict)) {
         matches.push(c);
       }
     }
@@ -340,6 +423,56 @@
       };
     }
 
+    var implicitCust = custInfo.customerName || extractImplicitCustomerName(text, dict);
+    var parsed = parser.parse(text);
+    var hasParts = parsed && Array.isArray(parsed.items) && parsed.items.length > 0;
+    var corrOverride = resolveCorrectionOverride(text, corrections, parsed);
+    var hasPaymentCue = Boolean(containsAnyPhrase(normText, PAYMENT_CUES, dict));
+
+    // (2b) PAYMENT_UPDATE (no parts matched, explicit payment cue + amount)
+    if (!hasParts && hasPaymentCue) {
+      var payAmt = corrOverride ? corrOverride.newAmount : null;
+      if (payAmt === null && parsed && Array.isArray(parsed.unassignedAmounts) && parsed.unassignedAmounts.length > 0) {
+        var lastUnassigned = parsed.unassignedAmounts[parsed.unassignedAmounts.length - 1];
+        payAmt = (lastUnassigned && typeof lastUnassigned.value === 'number') ? lastUnassigned.value : lastUnassigned;
+      }
+      if (typeof payAmt === 'number' && Number.isFinite(payAmt) && payAmt >= 10 && payAmt <= 500000) {
+        var payTarget = null;
+        if (vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4) {
+          var pNumMatches = matchCardsByVehicleNumber(cards, vehNumInfo);
+          payTarget = pickFromMatches(pNumMatches, activeCardId).card;
+        }
+        if (!payTarget) {
+          var pCustMatches = matchCardsByCustomerName(cards, custInfo.customerName || implicitCust, normText, dict);
+          if (pCustMatches.length > 0) {
+            payTarget = pickFromMatches(pCustMatches, activeCardId).card || pCustMatches[pCustMatches.length - 1];
+          }
+        }
+        if (!payTarget && vehModelInfo.vehicleModel) {
+          var pModMatches = matchCardsByModel(cards, vehModelInfo.vehicleModel, dict);
+          if (pModMatches.length === 1) {
+            payTarget = pModMatches[0];
+          }
+        }
+        if (!payTarget && !implicitCust && activeCardId) {
+          payTarget = store.getCardById(activeCardId);
+        }
+
+        return {
+          intent: 'PAYMENT_UPDATE',
+          ok: true,
+          cardId: payTarget ? payTarget.id : null,
+          customerName: implicitCust || (payTarget ? payTarget.customerName : null),
+          vehicleModel: vehModelInfo.vehicleModel || null,
+          vehicleNumber: vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4 || '',
+          amount: payAmt,
+          oldAmount: corrOverride ? corrOverride.oldAmount : null,
+          correctionDet: corrOverride ? corrOverride.det : null,
+          raw: text
+        };
+      }
+    }
+
     // (3) CORRECTION (only when activeCardId or matching card is targeted AND Step 6 detect matches)
     if (corrections && typeof corrections.detect === 'function') {
       var corrDet = corrections.detect(text);
@@ -349,6 +482,12 @@
           var corrMatches = matchCardsByVehicleNumber(cards, vehNumInfo);
           if (corrMatches.length === 1) {
             corrCardId = corrMatches[0].id;
+          }
+        }
+        if (!corrCardId) {
+          var corrCustMatches = matchCardsByCustomerName(cards, custInfo.customerName || implicitCust, normText, dict);
+          if (corrCustMatches.length === 1) {
+            corrCardId = corrCustMatches[0].id;
           }
         }
         if (corrCardId) {
@@ -363,9 +502,40 @@
       }
     }
 
-    // Parse for ADD_ON vs NEW_CARD
-    var parsed = parser.parse(text);
-    var hasParts = parsed && Array.isArray(parsed.items) && parsed.items.length > 0;
+    // Apply self-correction override to parsed parts/amounts if not handled as CORRECTION above
+    if (corrOverride && parsed) {
+      if (hasParts && parsed.items.length === 1) {
+        parsed.items[0].amount = corrOverride.newAmount;
+        parsed.items[0].lowConfidence = false;
+      } else if (hasParts && parsed.items.length > 1) {
+        parsed.items[parsed.items.length - 1].amount = corrOverride.newAmount;
+        parsed.items[parsed.items.length - 1].lowConfidence = false;
+      }
+      parsed.unassignedAmounts = [corrOverride.newAmount];
+    }
+
+    // Fallback: custom work/amount command without dictionary part (e.g. "Raju ke card me 300 jodo")
+    var hasWorkCue = Boolean(containsAnyPhrase(normText, WORK_AMOUNT_CUES, dict));
+    if (!hasParts && parsed && Array.isArray(parsed.unassignedAmounts) && parsed.unassignedAmounts.length > 0 &&
+        (hasWorkCue || implicitCust || vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4 || vehModelInfo.vehicleModel)) {
+      var rawWorkAmt = parsed.unassignedAmounts[parsed.unassignedAmounts.length - 1];
+      var extractedWorkAmt = (rawWorkAmt && typeof rawWorkAmt.value === 'number') ? rawWorkAmt.value : rawWorkAmt;
+      var workAmt = corrOverride ? corrOverride.newAmount : extractedWorkAmt;
+      if (typeof workAmt === 'number' && Number.isFinite(workAmt) && workAmt >= 10 && workAmt <= 500000) {
+        parsed.items = [{
+          name: 'सामान्य काम / सर्विस',
+          amount: workAmt,
+          partKey: 'general_service',
+          badge: 'general',
+          lowConfidence: false
+        }];
+        if (!parsed.customerName && implicitCust) {
+          parsed.customerName = implicitCust;
+        }
+        hasParts = true;
+      }
+    }
+
     var hasAddOnCue = Boolean(containsAnyPhrase(normText, ADDON_CUES_ALWAYS, dict)) ||
       (Boolean(activeCardId) && Boolean(containsAnyPhrase(normText, ADDON_CUES_WITH_ACTIVE, dict)));
 
@@ -553,6 +723,87 @@
         card: updated,
         targetStatus: routeRes.targetStatus,
         message: updated.jobNo + ' का स्टेटस "' + routeRes.targetStatus + '" कर दिया गया।'
+      };
+    }
+
+    if (routeRes.intent === 'PAYMENT_UPDATE') {
+      var pAmt = routeRes.amount;
+      var pOldAmt = routeRes.oldAmount;
+      var pCard = routeRes.cardId ? store.getCardById(routeRes.cardId) : null;
+      var createdNew = false;
+
+      if (!pCard) {
+        pCard = store.createCard({
+          customerName: routeRes.customerName || 'ग्राहक',
+          vehicleModel: routeRes.vehicleModel || 'गाड़ी',
+          vehicleNumber: routeRes.vehicleNumber || '',
+          status: 'काम चालू',
+          items: [
+            {
+              name: 'सर्विस / काम',
+              amount: pAmt,
+              partKey: 'general_service',
+              badge: 'general',
+              approval: 'approved',
+              lowConfidence: false
+            }
+          ],
+          payment: {
+            status: 'paid',
+            paidAmount: pAmt
+          }
+        });
+        createdNew = true;
+      } else {
+        var existingTot = store.computeTotal(pCard);
+        var replacedExistingItem = false;
+        if (typeof pOldAmt === 'number' && Array.isArray(pCard.items)) {
+          for (var pi = pCard.items.length - 1; pi >= 0; pi--) {
+            if (pCard.items[pi].amount === pOldAmt) {
+              store.updateItem(pCard.id, pCard.items[pi].id, { amount: pAmt });
+              replacedExistingItem = true;
+              break;
+            }
+          }
+        }
+        if (!replacedExistingItem && existingTot === 0) {
+          store.addItem(pCard.id, {
+            name: 'सर्विस / काम',
+            amount: pAmt,
+            partKey: 'general_service',
+            badge: 'general',
+            approval: 'approved',
+            lowConfidence: false
+          });
+        }
+        var updatedTot = store.computeTotal(store.getCardById(pCard.id));
+        var paidVal = Math.min(updatedTot, Math.max(0, pAmt));
+        var payStat = (updatedTot > 0 && paidVal >= updatedTot) ? 'paid' : 'due';
+        pCard = store.setPayment(pCard.id, { status: payStat, paidAmount: paidVal });
+      }
+
+      var paySegments = null;
+      if (corrections && typeof pOldAmt === 'number') {
+        paySegments = corrections.buildTranscriptSegments(text, {
+          ok: true,
+          strike: { type: 'replace', partKey: null, oldAmount: pOldAmt }
+        });
+      }
+
+      var pTotFinal = store.computeTotal(pCard);
+      var payMsg = createdNew
+        ? (pCard.jobNo + ' (' + pCard.customerName + ') के लिए ₹' + pAmt + ' का कार्ड बन गया (Paid)।')
+        : (pCard.jobNo + ' (' + pCard.customerName + ') में ₹' + pAmt + ' जमा किया गया (कुल ₹' + pTotFinal + ')।');
+
+      return {
+        intent: 'PAYMENT_UPDATE',
+        ok: true,
+        card: pCard,
+        cardId: pCard.id,
+        amount: pAmt,
+        oldAmount: pOldAmt,
+        segments: paySegments,
+        message: payMsg
       };
     }
 

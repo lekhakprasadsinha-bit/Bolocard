@@ -176,8 +176,10 @@
     }
 
     listening = true;
-    var retriedEnIn = false;
+    var initialLang = (cb && typeof cb.lang === 'string' && cb.lang.trim()) ? cb.lang.trim() : 'hi-IN';
+    var triedFallbackLang = false;
     var finalSent = false;
+    var lastInterim = '';
     var startNotified = false;
     var endedNotified = false;
 
@@ -186,8 +188,20 @@
       stopListening();
     }, 15000);
 
+    function flushInterimAsFinal() {
+      if (!finalSent && lastInterim && lastInterim.trim().length > 0) {
+        finalSent = true;
+        if (typeof cb.onFinal === 'function') {
+          cb.onFinal(lastInterim.trim());
+        }
+        return true;
+      }
+      return false;
+    }
+
     function finishSession() {
       clearSafetyTimer();
+      flushInterimAsFinal();
       listening = false;
       activeRec = null;
       if (!endedNotified) {
@@ -238,14 +252,23 @@
           }
         }
 
-        if (interim && !finalSent && typeof cb.onInterim === 'function') {
-          cb.onInterim(interim);
+        if (interim && !finalSent) {
+          if (interim.trim().length > 0) {
+            lastInterim = interim;
+          }
+          if (typeof cb.onInterim === 'function') {
+            cb.onInterim(interim);
+          }
         }
 
         if (hasFinal && !finalSent) {
           finalSent = true;
           if (finalTxt.trim().length === 0) {
-            if (typeof cb.onError === 'function') {
+            if (lastInterim.trim().length > 0) {
+              if (typeof cb.onFinal === 'function') {
+                cb.onFinal(lastInterim.trim());
+              }
+            } else if (typeof cb.onError === 'function') {
               cb.onError(messageForError('no-speech'));
             }
           } else if (typeof cb.onFinal === 'function') {
@@ -256,9 +279,14 @@
 
       rec.onerror = function (ev) {
         var code = (ev && typeof ev.error === 'string') ? ev.error : 'unknown';
-        if (code === 'language-not-supported' && !retriedEnIn) {
-          retriedEnIn = true;
-          launchRecognition('en-IN');
+        if (code === 'language-not-supported' && !triedFallbackLang) {
+          triedFallbackLang = true;
+          var nextLang = (langCode === 'hi-IN') ? 'en-IN' : ((langCode === 'en-IN') ? 'en-US' : 'hi-IN');
+          launchRecognition(nextLang);
+          return;
+        }
+        // Never overwrite already-captured speech with a trailing network/no-speech error
+        if (finalSent || flushInterimAsFinal()) {
           return;
         }
         var errMsg = messageForError(code);
@@ -283,14 +311,14 @@
           }
         }
       } catch (e) {
-        if (typeof cb.onError === 'function') {
+        if (!finalSent && !flushInterimAsFinal() && typeof cb.onError === 'function') {
           cb.onError(MSG_UNKNOWN_ERROR);
         }
         finishSession();
       }
     }
 
-    launchRecognition('hi-IN');
+    launchRecognition(initialLang);
     return { ok: true, message: MSG_LISTENING };
   }
 
