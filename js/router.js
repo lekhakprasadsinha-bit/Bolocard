@@ -83,15 +83,25 @@
   ];
 
   var PAYMENT_CUES = [
-    'दिया', 'दिए', 'दिऐ', 'दीया', 'diya', 'diye', 'paid', 'pay',
+    'दिया', 'दिए', 'दिऐ', 'दीया', 'दे दिए', 'दे दिया', 'diya', 'diye', 'de diye', 'de diya',
+    'paid', 'pay kar chuka', 'pay kiya', 'payment kar chuka', 'payment kar diya', 'pay',
     'मिला', 'मिले', 'mila', 'mile', 'जमा', 'jama', 'received',
-    'भरा', 'bhara', 'भेजा', 'bheja', 'पेमेंट', 'payment'
+    'भरा', 'bhara', 'भेजा', 'bheja', 'advance', 'एडवांस',
+    'काट दो', 'kaat do', 'माइनस', 'minus', 'कम कर दो', 'kam kar do',
+    'clear kar do', 'क्लियर कर do', 'क्लियर कर दो', 'सेटल', 'settle', 'payment update'
+  ];
+
+  var PENDING_CREATE_CUES = [
+    'बाकी है', 'baaki hai', 'baki hai', 'pending hai', 'उधार है', 'udhar hai',
+    'credit hai', 'job card banao', 'जॉब कार्ड बनाओ', 'कार्ड बनाओ', 'card banao'
   ];
 
   var WORK_AMOUNT_CUES = [
     'जोड़ो', 'जोड़ दो', 'जोड़ना है', 'jodo', 'jod do', 'add karo', 'add',
     'का काम', 'काम', 'सर्विस', 'service', 'repair', 'charge', 'लेबर', 'labour', 'खर्च'
   ];
+
+  var lastPaymentFingerprint = null;
 
   var NON_CUSTOMER_WORDS = {
     'aaj': true, 'आज': true, 'nahi': true, 'नहीं': true, 'sorry': true, 'सॉरी': true,
@@ -199,38 +209,136 @@
     return matches;
   }
 
-  var COMMON_HI_EN_NAMES = {
-    'अमित': 'amit', 'राहुल': 'rahul', 'राजू': 'raju', 'राजेश': 'rajesh',
-    'सुनीता': 'sunita', 'संजय': 'sanjay', 'सुरेश': 'suresh', 'रमेश': 'ramesh',
-    'मुकेश': 'mukesh', 'मनोज': 'manoj', 'विनोद': 'vinod', 'प्रदीप': 'pradeep',
-    'दीपक': 'deepak', 'विकास': 'vikas', 'रोहित': 'rohit', 'अजय': 'ajay',
-    'विजय': 'vijay', 'अनिल': 'anil', 'सुनील': 'sunil', 'अरुण': 'arun'
+  var DEVA_LATIN_MAP = {
+    'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ऋ': 'ri',
+    'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+    'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri',
+    'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ं': 'n', 'ँ': 'n', 'ः': '', '्': '',
+    'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n',
+    'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+    'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
+    'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+    'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
+    'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h',
+    'क़': 'q', 'ख़': 'kh', 'ग़': 'g', 'ज़': 'z', 'ड़': 'd', 'ढ़': 'dh', 'फ़': 'f', 'य़': 'y'
   };
+
+  function toPhoneticKey(str) {
+    if (!str || typeof str !== 'string') {
+      return '';
+    }
+    var s = str.toLowerCase().trim();
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (Object.prototype.hasOwnProperty.call(DEVA_LATIN_MAP, ch)) {
+        out += DEVA_LATIN_MAP[ch];
+      } else if (/[a-z0-9]/.test(ch)) {
+        out += ch;
+      } else if (/\s/.test(ch)) {
+        out += ' ';
+      }
+    }
+    return out
+      .replace(/ph/g, 'f')
+      .replace(/w/g, 'v')
+      .replace(/ee/g, 'i')
+      .replace(/oo/g, 'u')
+      .replace(/aa/g, 'a')
+      .replace(/([a-z])\1+/g, function (m, ch) { return ch; })
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
 
   function customerNameMatches(cNameNorm, targetNorm, normText, dict) {
     if (!cNameNorm) {
       return false;
     }
-    var firstWord = cNameNorm.split(' ')[0];
-    var latinFirst = COMMON_HI_EN_NAMES[firstWord] || '';
+    var cFirst = cNameNorm.split(' ')[0];
+    var cPhFull = toPhoneticKey(cNameNorm);
+    var cPhFirst = cPhFull.split(' ')[0];
 
     if (targetNorm) {
-      if (cNameNorm === targetNorm || cNameNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(cNameNorm) !== -1) {
+      var tFirst = targetNorm.split(' ')[0];
+      var tPhFull = toPhoneticKey(targetNorm);
+      var tPhFirst = tPhFull.split(' ')[0];
+      if (cNameNorm === targetNorm || cPhFull === tPhFull) {
         return true;
       }
-      if (latinFirst && (latinFirst === targetNorm || targetNorm.indexOf(latinFirst) !== -1)) {
+      if (cFirst && tFirst && cFirst.length >= 3 && (cFirst === tFirst || cPhFirst === tPhFirst)) {
+        return true;
+      }
+      if (targetNorm.length >= 3 && (cNameNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(cNameNorm) !== -1)) {
+        return true;
+      }
+      if (tPhFirst && tPhFirst.length >= 3 && cPhFull.indexOf(tPhFirst) !== -1) {
         return true;
       }
       return false;
     }
     if (normText) {
+      var nPh = toPhoneticKey(normText);
       if ((cNameNorm.length >= 3 && normText.indexOf(cNameNorm) !== -1) ||
-          (firstWord && firstWord.length >= 3 && normText.indexOf(firstWord) !== -1) ||
-          (latinFirst && normText.indexOf(latinFirst) !== -1)) {
+          (cFirst && cFirst.length >= 3 && normText.indexOf(cFirst) !== -1) ||
+          (cPhFirst && cPhFirst.length >= 3 && (' ' + nPh + ' ').indexOf(' ' + cPhFirst + ' ') !== -1)) {
         return true;
       }
     }
     return false;
+  }
+
+  function extractExplicitCardJobNo(text) {
+    if (typeof text !== 'string') {
+      return null;
+    }
+    var m = text.match(/(?:card|कार्ड|jc-?)\s*#?\s*([0-9]{1,4})/i);
+    if (m && m[1]) {
+      var n = parseInt(m[1], 10);
+      if (Number.isFinite(n) && n >= 1) {
+        return n < 10 ? ('0' + n) : String(n);
+      }
+    }
+    return null;
+  }
+
+  function pickCustomerCard(matches, activeCardId, text, amountOpt, store) {
+    if (!matches || matches.length === 0) {
+      return { card: null, ambiguous: false };
+    }
+    if (matches.length === 1) {
+      return { card: matches[0], ambiguous: false };
+    }
+    var explicitJob = extractExplicitCardJobNo(text);
+    if (explicitJob) {
+      for (var j = 0; j < matches.length; j++) {
+        var mDigits = String(matches[j].jobNo || '').replace(/\D/g, '');
+        var eDigits = explicitJob.replace(/\D/g, '');
+        if (matches[j].jobNo === explicitJob || (mDigits && eDigits && parseInt(mDigits, 10) === parseInt(eDigits, 10))) {
+          return { card: matches[j], ambiguous: false };
+        }
+      }
+    }
+    var unpaid = [];
+    for (var u = 0; u < matches.length; u++) {
+      var tot = store.computeTotal(matches[u]);
+      var paid = (matches[u].payment && typeof matches[u].payment.paidAmount === 'number') ? matches[u].payment.paidAmount : 0;
+      if (Math.max(0, tot - paid) > 0) {
+        unpaid.push({ card: matches[u], due: Math.max(0, tot - paid) });
+      }
+    }
+    if (unpaid.length === 1) {
+      return { card: unpaid[0].card, ambiguous: false };
+    }
+    if (unpaid.length > 1 && typeof amountOpt === 'number' && Number.isFinite(amountOpt)) {
+      var exactDueMatches = unpaid.filter(function (x) { return x.due === amountOpt; });
+      if (exactDueMatches.length === 1) {
+        return { card: exactDueMatches[0].card, ambiguous: false };
+      }
+    }
+    if (unpaid.length > 1) {
+      return { card: null, ambiguous: true, candidates: unpaid };
+    }
+    return pickFromMatches(matches, activeCardId);
   }
 
   function matchCardsByCustomerName(cards, explicitName, normText, dict) {
@@ -425,12 +533,16 @@
 
     var implicitCust = custInfo.customerName || extractImplicitCustomerName(text, dict);
     var parsed = parser.parse(text);
+    if (parsed && !parsed.customerName && implicitCust) {
+      parsed.customerName = implicitCust;
+    }
     var hasParts = parsed && Array.isArray(parsed.items) && parsed.items.length > 0;
     var corrOverride = resolveCorrectionOverride(text, corrections, parsed);
     var hasPaymentCue = Boolean(containsAnyPhrase(normText, PAYMENT_CUES, dict));
+    var hasPendingCreateCue = Boolean(containsAnyPhrase(normText, PENDING_CREATE_CUES, dict));
 
-    // (2b) PAYMENT_UPDATE (no parts matched, explicit payment cue + amount)
-    if (!hasParts && hasPaymentCue) {
+    // (2b) PAYMENT_UPDATE (no parts matched, explicit payment cue + amount, and NOT creating a pending bill)
+    if (!hasParts && hasPaymentCue && !hasPendingCreateCue) {
       var payAmt = corrOverride ? corrOverride.newAmount : null;
       if (payAmt === null && parsed && Array.isArray(parsed.unassignedAmounts) && parsed.unassignedAmounts.length > 0) {
         var lastUnassigned = parsed.unassignedAmounts[parsed.unassignedAmounts.length - 1];
@@ -438,36 +550,70 @@
       }
       if (typeof payAmt === 'number' && Number.isFinite(payAmt) && payAmt >= 10 && payAmt <= 500000) {
         var payTarget = null;
+        var custCandidate = custInfo.customerName || implicitCust;
+
         if (vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4) {
           var pNumMatches = matchCardsByVehicleNumber(cards, vehNumInfo);
-          payTarget = pickFromMatches(pNumMatches, activeCardId).card;
+          var pNumPick = pickCustomerCard(pNumMatches, activeCardId, text, payAmt, store);
+          if (pNumPick.ambiguous) {
+            return {
+              intent: 'PAYMENT_UPDATE',
+              ok: false,
+              reason: 'ambiguous_card',
+              message: 'एक से ज़्यादा सक्रिय कार्ड मिले, कृपया कार्ड नंबर बोलें।'
+            };
+          }
+          payTarget = pNumPick.card;
         }
-        if (!payTarget) {
-          var pCustMatches = matchCardsByCustomerName(cards, custInfo.customerName || implicitCust, normText, dict);
+        if (!payTarget && custCandidate) {
+          var pCustMatches = matchCardsByCustomerName(cards, custCandidate, normText, dict);
           if (pCustMatches.length > 0) {
-            payTarget = pickFromMatches(pCustMatches, activeCardId).card || pCustMatches[pCustMatches.length - 1];
+            var pCustPick = pickCustomerCard(pCustMatches, activeCardId, text, payAmt, store);
+            if (pCustPick.ambiguous) {
+              var candDesc = pCustPick.candidates.map(function (c) {
+                return c.card.jobNo + ' (₹' + c.due + ' बाकी)';
+              }).join(', ');
+              return {
+                intent: 'PAYMENT_UPDATE',
+                ok: false,
+                reason: 'ambiguous_card',
+                message: custCandidate + ' के एक से ज़्यादा सक्रिय कार्ड हैं: ' + candDesc + '। कृपया कार्ड नंबर बोलें।'
+              };
+            }
+            payTarget = pCustPick.card;
           }
         }
-        if (!payTarget && vehModelInfo.vehicleModel) {
+        if (!payTarget && !custCandidate && vehModelInfo.vehicleModel) {
           var pModMatches = matchCardsByModel(cards, vehModelInfo.vehicleModel, dict);
           if (pModMatches.length === 1) {
             payTarget = pModMatches[0];
           }
         }
-        if (!payTarget && !implicitCust && activeCardId) {
+        if (!payTarget && !custCandidate && activeCardId) {
           payTarget = store.getCardById(activeCardId);
+        }
+
+        if (!payTarget) {
+          var who = custCandidate ? (custCandidate + ' का') : 'यह';
+          return {
+            intent: 'PAYMENT_UPDATE',
+            ok: false,
+            reason: 'customer_not_found',
+            message: who + ' कोई सक्रिय जॉब कार्ड नहीं मिला। कृपया सही नाम या कार्ड नंबर बोलें, या पहले नया कार्ड बनाएँ।'
+          };
         }
 
         return {
           intent: 'PAYMENT_UPDATE',
           ok: true,
-          cardId: payTarget ? payTarget.id : null,
-          customerName: implicitCust || (payTarget ? payTarget.customerName : null),
+          cardId: payTarget.id,
+          customerName: payTarget.customerName || custCandidate || null,
           vehicleModel: vehModelInfo.vehicleModel || null,
           vehicleNumber: vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4 || '',
           amount: payAmt,
           oldAmount: corrOverride ? corrOverride.oldAmount : null,
           correctionDet: corrOverride ? corrOverride.det : null,
+          normText: normText,
           raw: text
         };
       }
@@ -515,7 +661,7 @@
     }
 
     // Fallback: custom work/amount command without dictionary part (e.g. "Raju ke card me 300 jodo")
-    var hasWorkCue = Boolean(containsAnyPhrase(normText, WORK_AMOUNT_CUES, dict));
+    var hasWorkCue = Boolean(containsAnyPhrase(normText, WORK_AMOUNT_CUES, dict)) || hasPendingCreateCue;
     if (!hasParts && parsed && Array.isArray(parsed.unassignedAmounts) && parsed.unassignedAmounts.length > 0 &&
         (hasWorkCue || implicitCust || vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4 || vehModelInfo.vehicleModel)) {
       var rawWorkAmt = parsed.unassignedAmounts[parsed.unassignedAmounts.length - 1];
@@ -536,14 +682,16 @@
       }
     }
 
-    var hasAddOnCue = Boolean(containsAnyPhrase(normText, ADDON_CUES_ALWAYS, dict)) ||
+    var isPendingAddon = Boolean(containsAnyPhrase(normText, ADDON_CUES_ALWAYS, dict));
+    var hasAddOnCue = isPendingAddon ||
       (Boolean(activeCardId) && Boolean(containsAnyPhrase(normText, ADDON_CUES_WITH_ACTIVE, dict)));
 
     // (4) ADD_ON
     if (hasParts) {
       var hasExplicitVeh = Boolean(vehNumInfo.vehicleNumber || vehNumInfo.vehicleLast4);
-      var custMatches = matchCardsByCustomerName(cards, custInfo.customerName, normText, dict);
-      var hasExplicitNewCust = Boolean(custInfo.customerName) && custMatches.length === 0;
+      var effectiveCustName = custInfo.customerName || implicitCust;
+      var custMatches = matchCardsByCustomerName(cards, effectiveCustName, normText, dict);
+      var hasExplicitNewCust = Boolean(effectiveCustName) && custMatches.length === 0;
       var nonDeliveredCards = cards.filter(function (c) { return c.status !== 'Delivered'; });
 
       // (a) Explicit vehicle number in sentence
@@ -572,6 +720,7 @@
             intent: 'ADD_ON',
             ok: true,
             cardId: vPick.card.id,
+            isPendingAddon: isPendingAddon,
             parsed: parsed
           };
         }
@@ -587,19 +736,20 @@
             message: 'यह गाड़ी पहले से Delivered है, नया काम नहीं जोड़ा जा सकता।'
           };
         }
-        var cPick = pickFromMatches(activeCustMatches, activeCardId);
+        var cPick = pickCustomerCard(activeCustMatches, activeCardId, text, null, store);
         if (cPick.ambiguous) {
           return {
             intent: 'ADD_ON',
             ok: false,
             reason: 'ambiguous_card',
-            message: 'इस नाम के एक से ज़्यादा कार्ड हैं, कृपया गाड़ी नंबर बोलें।'
+            message: 'इस नाम के एक से ज़्यादा कार्ड हैं, कृपया कार्ड नंबर बोलें।'
           };
         }
         return {
           intent: 'ADD_ON',
           ok: true,
           cardId: cPick.card.id,
+          isPendingAddon: isPendingAddon,
           parsed: parsed
         };
       } else if (!hasExplicitNewCust && hasAddOnCue && activeCardId) {
@@ -730,57 +880,81 @@
       var pAmt = routeRes.amount;
       var pOldAmt = routeRes.oldAmount;
       var pCard = routeRes.cardId ? store.getCardById(routeRes.cardId) : null;
-      var createdNew = false;
 
       if (!pCard) {
-        pCard = store.createCard({
-          customerName: routeRes.customerName || 'ग्राहक',
-          vehicleModel: routeRes.vehicleModel || 'गाड़ी',
-          vehicleNumber: routeRes.vehicleNumber || '',
-          status: 'काम चालू',
-          items: [
-            {
-              name: 'सर्विस / काम',
-              amount: pAmt,
-              partKey: 'general_service',
-              badge: 'general',
-              approval: 'approved',
-              lowConfidence: false
-            }
-          ],
-          payment: {
-            status: 'paid',
-            paidAmount: pAmt
-          }
-        });
-        createdNew = true;
-      } else {
-        var existingTot = store.computeTotal(pCard);
-        var replacedExistingItem = false;
-        if (typeof pOldAmt === 'number' && Array.isArray(pCard.items)) {
+        return {
+          intent: 'PAYMENT_UPDATE',
+          ok: false,
+          reason: 'customer_not_found',
+          message: 'यह ग्राहक या जॉब कार्ड नहीं मिला। कृपया सही नाम या कार्ड नंबर बोलें।'
+        };
+      }
+
+      var nowMs = Date.now();
+      var fpKey = pCard.id + '|' + (routeRes.normText || text) + '|' + pAmt;
+      if (lastPaymentFingerprint && lastPaymentFingerprint.key === fpKey && (nowMs - lastPaymentFingerprint.ts) < 5000) {
+        return {
+          intent: 'PAYMENT_UPDATE',
+          ok: true,
+          duplicateIgnored: true,
+          card: pCard,
+          cardId: pCard.id,
+          amount: pAmt,
+          message: pCard.jobNo + ' (' + pCard.customerName + ') में ₹' + pAmt + ' का भुगतान पहले ही दर्ज हो चुका है।'
+        };
+      }
+
+      var cardTotal = store.computeTotal(pCard);
+      var alreadyPaid = (pCard.payment && typeof pCard.payment.paidAmount === 'number') ? pCard.payment.paidAmount : 0;
+      var outstanding = Math.max(0, cardTotal - alreadyPaid);
+
+      if (typeof pOldAmt === 'number') {
+        var replacedItem = false;
+        if (Array.isArray(pCard.items)) {
           for (var pi = pCard.items.length - 1; pi >= 0; pi--) {
             if (pCard.items[pi].amount === pOldAmt) {
               store.updateItem(pCard.id, pCard.items[pi].id, { amount: pAmt });
-              replacedExistingItem = true;
+              replacedItem = true;
               break;
             }
           }
         }
-        if (!replacedExistingItem && existingTot === 0) {
-          store.addItem(pCard.id, {
-            name: 'सर्विस / काम',
-            amount: pAmt,
-            partKey: 'general_service',
-            badge: 'general',
-            approval: 'approved',
-            lowConfidence: false
-          });
+        var refreshedTotal = store.computeTotal(store.getCardById(pCard.id));
+        if (!replacedItem && pAmt > refreshedTotal) {
+          return {
+            intent: 'PAYMENT_UPDATE',
+            ok: false,
+            reason: 'exceeds_balance',
+            cardId: pCard.id,
+            message: pCard.jobNo + ' (' + pCard.customerName + ') का कुल बिल ₹' + refreshedTotal + ' है। ₹' + pAmt + ' की पुष्टि करें।'
+          };
         }
-        var updatedTot = store.computeTotal(store.getCardById(pCard.id));
-        var paidVal = Math.min(updatedTot, Math.max(0, pAmt));
-        var payStat = (updatedTot > 0 && paidVal >= updatedTot) ? 'paid' : 'due';
-        pCard = store.setPayment(pCard.id, { status: payStat, paidAmount: paidVal });
+        var clampedPaid = Math.min(refreshedTotal, Math.max(0, pAmt));
+        var payStat = (refreshedTotal > 0 && clampedPaid >= refreshedTotal) ? 'paid' : 'due';
+        pCard = store.setPayment(pCard.id, { status: payStat, paidAmount: clampedPaid });
+      } else {
+        if (outstanding === 0) {
+          return {
+            intent: 'PAYMENT_UPDATE',
+            ok: false,
+            reason: 'already_paid',
+            cardId: pCard.id,
+            message: pCard.jobNo + ' (' + pCard.customerName + ') का बिल पहले से पूरा जमा (₹0 बाकी) है।'
+          };
+        }
+        if (pAmt > outstanding) {
+          return {
+            intent: 'PAYMENT_UPDATE',
+            ok: false,
+            reason: 'exceeds_balance',
+            cardId: pCard.id,
+            message: pCard.jobNo + ' (' + pCard.customerName + ') में सिर्फ ₹' + outstanding + ' बाकी हैं, ₹' + pAmt + ' नहीं घटाया जा सकता। कृपया सही रकम बताएं।'
+          };
+        }
+        pCard = store.recordPayment(pCard.id, pAmt, text);
       }
+
+      lastPaymentFingerprint = { key: fpKey, ts: nowMs };
 
       var paySegments = null;
       if (corrections && typeof pOldAmt === 'number') {
@@ -791,9 +965,9 @@
       }
 
       var pTotFinal = store.computeTotal(pCard);
-      var payMsg = createdNew
-        ? (pCard.jobNo + ' (' + pCard.customerName + ') के लिए ₹' + pAmt + ' का कार्ड बन गया (Paid)।')
-        : (pCard.jobNo + ' (' + pCard.customerName + ') में ₹' + pAmt + ' जमा किया गया (कुल ₹' + pTotFinal + ')।');
+      var pPaidFinal = (pCard.payment && typeof pCard.payment.paidAmount === 'number') ? pCard.payment.paidAmount : 0;
+      var pDueFinal = Math.max(0, pTotFinal - pPaidFinal);
+      var payMsg = pCard.jobNo + ' (' + pCard.customerName + ') में ₹' + pAmt + ' जमा हुआ (बाकी ₹' + pDueFinal + ')।';
 
       return {
         intent: 'PAYMENT_UPDATE',
@@ -838,6 +1012,7 @@
       var addedItems = [];
       var whatsappLinks = [];
 
+      var itemApproval = routeRes.isPendingAddon ? 'pending' : 'approved';
       for (var i = 0; i < parsedAdd.items.length; i++) {
         var pItem = parsedAdd.items[i];
         var itemAmt = (typeof pItem.amount === 'number' && Number.isFinite(pItem.amount)) ? pItem.amount : 0;
@@ -846,7 +1021,7 @@
           amount: itemAmt,
           partKey: pItem.partKey,
           badge: pItem.badge,
-          approval: 'pending',
+          approval: itemApproval,
           lowConfidence: Boolean(pItem.lowConfidence)
         });
         if (saved) {

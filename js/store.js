@@ -29,7 +29,7 @@
       cards: [
         {
           id: 'card_jc001',
-          jobNo: 'JC-001',
+          jobNo: '01',
           customerName: 'राहुल वर्मा',
           vehicleModel: 'Activa 6G',
           vehicleNumber: 'CG 04 MX 4521',
@@ -55,7 +55,7 @@
         },
         {
           id: 'card_jc002',
-          jobNo: 'JC-002',
+          jobNo: '02',
           customerName: 'अमित साहू',
           vehicleModel: 'Splendor Plus',
           vehicleNumber: 'CG 04 KD 7312',
@@ -167,6 +167,29 @@
     return plate.replace(/\s+/g, '').toUpperCase();
   }
 
+  function formatJobNumber(num) {
+    var n = Math.max(1, Math.floor(num));
+    return n < 10 ? ('0' + n) : String(n);
+  }
+
+  function getMaxJobNumber(cards) {
+    var maxNum = 0;
+    if (!Array.isArray(cards)) {
+      return 0;
+    }
+    for (var i = 0; i < cards.length; i++) {
+      var raw = cards[i] && cards[i].jobNo ? String(cards[i].jobNo) : '';
+      var digits = raw.replace(/\D/g, '');
+      if (digits) {
+        var parsed = parseInt(digits, 10);
+        if (Number.isFinite(parsed) && parsed > maxNum) {
+          maxNum = parsed;
+        }
+      }
+    }
+    return maxNum;
+  }
+
   var store = {
     load: function () {
       try {
@@ -174,6 +197,10 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           if (isValidState(parsed)) {
+            var maxExisting = getMaxJobNumber(parsed.cards);
+            if (typeof parsed.nextJobNumber !== 'number' || parsed.nextJobNumber <= maxExisting) {
+              parsed.nextJobNumber = maxExisting + 1;
+            }
             inMemoryState = parsed;
             persistentAvailable = true;
             return inMemoryState;
@@ -306,12 +333,9 @@
         this.load();
       }
 
-      var nextNum = inMemoryState.nextJobNumber || 1;
-      var numStr = String(nextNum);
-      while (numStr.length < 3) {
-        numStr = '0' + numStr;
-      }
-      var jobNo = 'JC-' + numStr;
+      var maxExisting = getMaxJobNumber(inMemoryState.cards);
+      var nextNum = Math.max(1, inMemoryState.nextJobNumber || 1, maxExisting + 1);
+      var jobNo = formatJobNumber(nextNum);
       inMemoryState.nextJobNumber = nextNum + 1;
 
       var nowIso = new Date().toISOString();
@@ -436,6 +460,39 @@
 
     setPayment: function (cardId, payment) {
       return this.updateCard(cardId, { payment: payment });
+    },
+
+    recordPayment: function (cardId, amountDelta, note) {
+      if (!inMemoryState) {
+        this.load();
+      }
+      if (typeof amountDelta !== 'number' || !Number.isFinite(amountDelta) || amountDelta <= 0) {
+        return null;
+      }
+      for (var i = 0; i < inMemoryState.cards.length; i++) {
+        var card = inMemoryState.cards[i];
+        if (card.id === cardId || card.jobNo === cardId) {
+          var total = this.computeTotal(card);
+          var prevPaid = (card.payment && typeof card.payment.paidAmount === 'number') ? card.payment.paidAmount : 0;
+          var newPaid = Math.min(total, Math.max(0, prevPaid + amountDelta));
+          var newDue = Math.max(0, total - newPaid);
+          var history = (card.payment && Array.isArray(card.payment.history)) ? card.payment.history.slice() : [];
+          history.push({
+            amount: amountDelta,
+            at: new Date().toISOString(),
+            note: (typeof note === 'string') ? note.slice(0, 160) : ''
+          });
+          card.payment = {
+            status: (total > 0 && newDue === 0) ? 'paid' : 'due',
+            paidAmount: newPaid,
+            history: history
+          };
+          card.updatedAt = new Date().toISOString();
+          this.save();
+          return deepClone(card);
+        }
+      }
+      return null;
     },
 
     approveItem: function (cardId, itemId) {

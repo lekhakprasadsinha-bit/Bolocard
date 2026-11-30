@@ -521,6 +521,64 @@
     return result;
   }
 
+  var EXTRA_NON_NAME_WORDS = [
+    'ये', 'यह', 'वह', 'वो', 'आज', 'कल', 'अभी', 'नया', 'नई', 'पुराना', 'कार्ड', 'जॉब',
+    'बिल', 'पेमेंट', 'पेंडिंग', 'बाकी', 'उधार', 'रुपये', 'रुपए', 'पैसे', 'लड़का', 'लड़की',
+    'आदमी', 'नाम', 'का', 'की', 'के', 'ने', 'को', 'से', 'में', 'पर', 'है', 'हैं', 'था', 'थे',
+    'कर', 'करो', 'किया', 'दो', 'दिया', 'दिए', 'दिऐ', 'मिला', 'मिले', 'जमा', 'काट', 'माइनस',
+    'क्लियर', 'हटा', 'जोड़ो', 'बनाओ', 'अपडेट', 'तैयार', 'रेडी', 'डिलीवर', 'नहीं', 'सॉरी',
+    'ye', 'yeh', 'woh', 'wo', 'aaj', 'kal', 'abhi', 'naya', 'new', 'card', 'job', 'bill',
+    'payment', 'pending', 'baaki', 'baki', 'udhar', 'rupaye', 'rupees', 'rs', 'ladka', 'naam',
+    'ka', 'ki', 'ke', 'ne', 'ko', 'se', 'me', 'mein', 'par', 'hai', 'hain', 'tha', 'kar',
+    'karo', 'kiya', 'chuka', 'do', 'diya', 'diye', 'de', 'mila', 'jama', 'kaat', 'minus',
+    'clear', 'hatao', 'jodo', 'banao', 'update', 'ready', 'taiyar', 'deliver', 'delivered',
+    'nahi', 'sorry', 'please', 'advance', 'pay', 'paid', 'gaadi', 'gadi', 'bike', 'car',
+    'scooty', 'scooter', 'vehicle', 'service', 'oil', 'change', 'repair', 'charge', 'work'
+  ];
+
+  function isNonNameToken(cand, text, tokens, idx, dictHelper, maskedSpans, normFn) {
+    if (!cand || !cand.raw) {
+      return true;
+    }
+    if (isOverlapping(cand.start, cand.end, maskedSpans)) {
+      return true;
+    }
+    if (/[0-9]/.test(cand.raw)) {
+      return true;
+    }
+    var numbersHelper = getNumbers();
+    if (numbersHelper) {
+      var nums = numbersHelper.findNumbers(cand.raw, { skipAmbiguous: false });
+      if (nums && nums.length > 0) {
+        return true;
+      }
+    }
+    for (var s = 0; s < STOP_WORDS_CUSTOMER.length; s++) {
+      if (cand.norm === normFn(STOP_WORDS_CUSTOMER[s])) {
+        return true;
+      }
+    }
+    for (var e = 0; e < EXTRA_NON_NAME_WORDS.length; e++) {
+      if (cand.norm === normFn(EXTRA_NON_NAME_WORDS[e])) {
+        return true;
+      }
+    }
+    compileModels(dictHelper);
+    for (var m = 0; m < COMPILED_MODELS.length; m++) {
+      var modelTok = COMPILED_MODELS[m].tokens[0];
+      if (modelTok && cand.norm === modelTok) {
+        return true;
+      }
+    }
+    if (dictHelper) {
+      var partsHere = dictHelper.findParts(text.slice(cand.start));
+      if (partsHere.length > 0 && partsHere[0].start === 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Rule 4: Customer Name Extraction
    */
@@ -538,6 +596,7 @@
 
     var normFn = dictHelper ? dictHelper.normalize : function (s) { return s.toLowerCase().trim(); };
 
+    // 1. Explicit customer keyword: कस्टमर / customer / ग्राहक
     for (var i = 0; i < tokens.length; i++) {
       var tokNorm = tokens[i].norm;
       if (tokNorm === normFn('कस्टमर') || tokNorm === normFn('customer') || tokNorm === normFn('ग्राहक')) {
@@ -550,32 +609,9 @@
         var curr = startIdx;
         while (curr < tokens.length && collected.length < 3) {
           var cand = tokens[curr];
-          if (isOverlapping(cand.start, cand.end, maskedSpans)) {
+          if (isNonNameToken(cand, text, tokens, curr, dictHelper, maskedSpans, normFn)) {
             break;
           }
-          // Stop if contains digit
-          if (/[0-9]/.test(cand.raw)) {
-            break;
-          }
-          // Stop at stop words
-          var isStop = false;
-          for (var s = 0; s < STOP_WORDS_CUSTOMER.length; s++) {
-            if (cand.norm === normFn(STOP_WORDS_CUSTOMER[s])) {
-              isStop = true;
-              break;
-            }
-          }
-          if (isStop) {
-            break;
-          }
-          // Stop at part match start
-          if (dictHelper) {
-            var partsHere = dictHelper.findParts(text.slice(cand.start));
-            if (partsHere.length > 0 && partsHere[0].start === 0) {
-              break;
-            }
-          }
-
           collected.push(cand);
           curr++;
         }
@@ -585,6 +621,67 @@
           result.start = collected[0].start;
           result.end = collected[collected.length - 1].end;
           result.tokenSpans = collected.map(function (cTok) { return { start: cTok.start, end: cTok.end }; });
+          return result;
+        }
+      }
+    }
+
+    // 2. Natural Hindi/Hinglish pattern: "<Name> naam ka..." / "<Name> नाम का..."
+    var naamNorm = normFn('नाम');
+    var naamEnNorm = normFn('naam');
+    for (var nIdx = 1; nIdx < tokens.length; nIdx++) {
+      if (tokens[nIdx].norm === naamNorm || tokens[nIdx].norm === naamEnNorm) {
+        var nameStart = Math.max(0, nIdx - 2);
+        var collectedNaam = [];
+        for (var k = nIdx - 1; k >= nameStart; k--) {
+          if (isNonNameToken(tokens[k], text, tokens, k, dictHelper, maskedSpans, normFn)) {
+            break;
+          }
+          collectedNaam.unshift(tokens[k]);
+        }
+        if (collectedNaam.length > 0) {
+          result.customerName = text.slice(collectedNaam[0].start, collectedNaam[collectedNaam.length - 1].end).trim();
+          result.start = collectedNaam[0].start;
+          result.end = collectedNaam[collectedNaam.length - 1].end;
+          result.tokenSpans = collectedNaam.map(function (cTok) { return { start: cTok.start, end: cTok.end }; });
+          return result;
+        }
+      }
+    }
+
+    // 3. Natural customer subject before ne/ka/ki/ke/paid/number (e.g. "Rohit ne 300...", "Ye Rohit ka payment hai", "Rohit 300 pay kar chuka hai")
+    var subjectMarkers = {
+      'ने': true, 'का': true, 'की': true, 'के': true, 'को': true,
+      'ne': true, 'ka': true, 'ki': true, 'ke': true, 'ko': true, 'paid': true
+    };
+    var yeMarkers = { 'ये': true, 'यह': true, 'ye': true, 'yeh': true };
+    var scanStart = (tokens.length > 1 && yeMarkers[tokens[0].norm]) ? 1 : 0;
+
+    if (tokens.length > scanStart + 1) {
+      var firstCand = tokens[scanStart];
+      var secondTok = tokens[scanStart + 1];
+      var secondIsMarker = Boolean(subjectMarkers[secondTok.norm]);
+      var secondIsAmountWithPay = /^[0-9]+$/.test(secondTok.raw) && /\b(pay|paid|diye|diya|baaki|baki|pending)\b/i.test(text);
+
+      if (!isNonNameToken(firstCand, text, tokens, scanStart, dictHelper, maskedSpans, normFn) &&
+          (secondIsMarker || secondIsAmountWithPay)) {
+        result.customerName = firstCand.raw.trim();
+        result.start = firstCand.start;
+        result.end = firstCand.end;
+        result.tokenSpans = [{ start: firstCand.start, end: firstCand.end }];
+        return result;
+      }
+
+      // Two-word name before marker (e.g. "Rajesh Verma ne 300 diya")
+      if (tokens.length > scanStart + 2 && subjectMarkers[tokens[scanStart + 2].norm]) {
+        var c1 = tokens[scanStart];
+        var c2 = tokens[scanStart + 1];
+        if (!isNonNameToken(c1, text, tokens, scanStart, dictHelper, maskedSpans, normFn) &&
+            !isNonNameToken(c2, text, tokens, scanStart + 1, dictHelper, maskedSpans, normFn)) {
+          result.customerName = text.slice(c1.start, c2.end).trim();
+          result.start = c1.start;
+          result.end = c2.end;
+          result.tokenSpans = [{ start: c1.start, end: c1.end }, { start: c2.start, end: c2.end }];
           return result;
         }
       }
